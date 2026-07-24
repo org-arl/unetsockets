@@ -1,6 +1,6 @@
 {
   "name": "unetjs",
-  "version": "6.0.1",
+  "version": "6.1.0",
   "description": "JavaScript Helper Library for UnetStack",
   "main": "./dist/cjs/unet.cjs",
   "exports": {
@@ -16,7 +16,7 @@
   },
   "scripts": {
     "build": "rm -rf dist/ && eslint src/*.js && rollup --silent -c rollup.config.js",
-    "test": "node tests/spec/create-spec.cjs && tests/get-unet.sh && tests/sim.sh start && sleep 10 && jasmine tests/spec/unetSpec.cjs; node tests/browser-test.cjs; tests/sim.sh stop",
+    "test": "node tests/spec/create-spec.cjs && tests/get-unet.sh && tests/sim.sh start && sleep 10 && jasmine tests/spec/unetSpec.cjs; sleep 1; node tests/browser-test.cjs; tests/sim.sh stop",
     "docs": "rm -rf docs/*; documentation build src/unetsocket.js src/unetutils.js -f md --github -o docs/readme.md",
     "clean": "rm -rf dist/"
   },
@@ -37,7 +37,7 @@
   },
   "homepage": "https://github.com/org-arl/unetsockets#readme",
   "dependencies": {
-    "fjage": "2.3.1"
+    "fjage": "2.4.0"
   },
   "devDependencies": {
     "@babel/eslint-parser": "^7.28.6",
