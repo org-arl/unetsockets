@@ -28,6 +28,7 @@ Homepage = "https://github.com/org-arl/unetsockets/tree/master/python"
 Documentation = "https://unetstack.net/"
 Source = "https://github.com/org-arl/unetsockets"
 Issues = "https://github.com/org-arl/unetsockets/issues"
+Changelog = "https://github.com/org-arl/unetsockets/blob/master/python/ReleaseNotes.md"
 
 [tool.setuptools]
 package-dir = {"" = "src"}
