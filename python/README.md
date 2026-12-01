@@ -2,6 +2,8 @@
 
 `unetpy` is the modern Python wrapper for [fjagepy](https://github.com/org-arl/fjage/tree/master/gateways/python). It exposes the low-level fjåge primitives alongside a batteries-included `UnetSocket`, Unet-specific message classes, and coordinate utilities.
 
+See the [release notes](https://github.com/org-arl/unetsockets/blob/master/python/ReleaseNotes.md) for the changes in each version.
+
 ## Installation
 
 ### From PyPI
