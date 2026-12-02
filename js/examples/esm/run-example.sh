@@ -2,7 +2,7 @@
 
 # Downloads and sets up UnetStack, runs the example simulated Unet
 
-UNET_URL=https://unetstack.net/downloads/unet-community-6.2.0.tgz
+UNET_URL=https://unetstack.net/downloads/unet-community-7.0.0.tgz
 TEST_SCRIPT=2-node-des.groovy
 
 
