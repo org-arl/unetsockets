@@ -2,8 +2,9 @@
 
 ## Requirements
 
-- Python 3.9 or higher
-- fjagepy >= 2.0.0
+- Python 3.10 or higher
+- fjagepy 3.1.0 or higher (installed automatically)
+- pyserial, only to connect over a serial port (`pip install "unetpy[serial]"`)
 
 ## From PyPI
 

@@ -1,8 +1,9 @@
 """Pre-defined message classes for UnetStack communication.
 
-This module provides message class definitions for all standard UnetStack
-messages. `Messages` are created using `fjagepy.MessageClass` and follow the
-UnetStack class hierarchy.
+This module defines a class for each standard UnetStack message. Each class
+is registered with fjagepy under its Java class name, so incoming messages
+are inflated into these classes, and fields can be given as keyword arguments
+(for example `DatagramReq(to=31, data=[1, 2, 3])`).
 
 Messages follow the UnetStack inheritance hierarchy. For example,
 `RxFrameNtf` extends `DatagramNtf`, so `isinstance(rx, DatagramNtf)`
@@ -11,107 +12,247 @@ returns `True` for `RxFrameNtf` instances.
 
 from __future__ import annotations
 
-from fjagepy import MessageClass
+from fjagepy import Message, message
 
 # unet
-TestReportNtf = MessageClass("org.arl.unet.TestReportNtf")
-AbnormalTerminationNtf = MessageClass("org.arl.unet.AbnormalTerminationNtf")
-CapabilityListRsp = MessageClass("org.arl.unet.CapabilityListRsp")
-CapabilityReq = MessageClass("org.arl.unet.CapabilityReq")
-ClearReq = MessageClass("org.arl.unet.ClearReq")
-DatagramCancelReq = MessageClass("org.arl.unet.DatagramCancelReq")
-DatagramDeliveryNtf = MessageClass("org.arl.unet.DatagramDeliveryNtf")
-DatagramFailureNtf = MessageClass("org.arl.unet.DatagramFailureNtf")
-DatagramNtf = MessageClass("org.arl.unet.DatagramNtf")
-DatagramProgressNtf = MessageClass("org.arl.unet.DatagramProgressNtf")
-DatagramReq = MessageClass("org.arl.unet.DatagramReq")
-ParamChangeNtf = MessageClass("org.arl.unet.ParamChangeNtf")
-RefuseRsp = MessageClass("org.arl.unet.RefuseRsp")
-FailureNtf = MessageClass("org.arl.unet.FailureNtf")
-DatagramTransmissionNtf = MessageClass("org.arl.unet.DatagramTransmissionNtf")
+@message("org.arl.unet.TestReportNtf")
+class TestReportNtf(Message): ...
 
-#remote
+@message("org.arl.unet.AbnormalTerminationNtf")
+class AbnormalTerminationNtf(Message): ...
 
+@message("org.arl.unet.CapabilityListRsp")
+class CapabilityListRsp(Message): ...
 
+@message("org.arl.unet.CapabilityReq")
+class CapabilityReq(Message): ...
 
+@message("org.arl.unet.ClearReq")
+class ClearReq(Message): ...
+
+@message("org.arl.unet.DatagramCancelReq")
+class DatagramCancelReq(Message): ...
+
+@message("org.arl.unet.DatagramDeliveryNtf")
+class DatagramDeliveryNtf(Message): ...
+
+@message("org.arl.unet.DatagramFailureNtf")
+class DatagramFailureNtf(Message): ...
+
+@message("org.arl.unet.DatagramNtf")
+class DatagramNtf(Message): ...
+
+@message("org.arl.unet.DatagramProgressNtf")
+class DatagramProgressNtf(Message): ...
+
+@message("org.arl.unet.DatagramReq")
+class DatagramReq(Message): ...
+
+@message("org.arl.unet.ParamChangeNtf")
+class ParamChangeNtf(Message): ...
+
+@message("org.arl.unet.RefuseRsp")
+class RefuseRsp(Message): ...
+
+@message("org.arl.unet.FailureNtf")
+class FailureNtf(Message): ...
+
+@message("org.arl.unet.DatagramTransmissionNtf")
+class DatagramTransmissionNtf(Message): ...
 
 # net
-DatagramTraceReq = MessageClass("org.arl.unet.net.DatagramTraceReq")
-RouteDiscoveryReq = MessageClass("org.arl.unet.net.RouteDiscoveryReq")
-RouteTraceReq = MessageClass("org.arl.unet.net.RouteTraceReq")
-RouteDiscoveryNtf = MessageClass("org.arl.unet.net.RouteDiscoveryNtf")
-RouteTraceNtf = MessageClass("org.arl.unet.net.RouteTraceNtf")
+@message("org.arl.unet.net.DatagramTraceReq")
+class DatagramTraceReq(Message): ...
+
+@message("org.arl.unet.net.RouteDiscoveryReq")
+class RouteDiscoveryReq(Message): ...
+
+@message("org.arl.unet.net.RouteTraceReq")
+class RouteTraceReq(Message): ...
+
+@message("org.arl.unet.net.RouteDiscoveryNtf")
+class RouteDiscoveryNtf(Message): ...
+
+@message("org.arl.unet.net.RouteTraceNtf")
+class RouteTraceNtf(Message): ...
+
 
 # phy
-FecDecodeReq = MessageClass("org.arl.unet.phy.FecDecodeReq")
-RxJanusFrameNtf = MessageClass("org.arl.unet.phy.RxJanusFrameNtf")
-TxJanusFrameReq = MessageClass("org.arl.unet.phy.TxJanusFrameReq")
-BadFrameNtf = MessageClass("org.arl.unet.phy.BadFrameNtf")
-BadRangeNtf = MessageClass("org.arl.unet.phy.BadRangeNtf")
-BeaconReq = MessageClass("org.arl.unet.phy.BeaconReq")
-ClearSyncReq = MessageClass("org.arl.unet.phy.ClearSyncReq")
-CollisionNtf = MessageClass("org.arl.unet.phy.CollisionNtf")
-RxFrameNtf = MessageClass("org.arl.unet.phy.RxFrameNtf", DatagramNtf)
-RxFrameStartNtf = MessageClass("org.arl.unet.phy.RxFrameStartNtf")
-SyncInfoReq = MessageClass("org.arl.unet.phy.SyncInfoReq")
-SyncInfoRsp = MessageClass("org.arl.unet.phy.SyncInfoRsp")
-TxFrameNtf = MessageClass("org.arl.unet.phy.TxFrameNtf", DatagramTransmissionNtf)
-TxFrameReq = MessageClass("org.arl.unet.phy.TxFrameReq", DatagramReq)
-TxFrameStartNtf = MessageClass("org.arl.unet.phy.TxFrameStartNtf")
-TxRawFrameReq = MessageClass("org.arl.unet.phy.TxRawFrameReq")
+@message("org.arl.unet.phy.FecDecodeReq")
+class FecDecodeReq(Message): ...
+
+@message("org.arl.unet.phy.RxJanusFrameNtf")
+class RxJanusFrameNtf(Message): ...
+
+@message("org.arl.unet.phy.TxJanusFrameReq")
+class TxJanusFrameReq(Message): ...
+
+@message("org.arl.unet.phy.BadFrameNtf")
+class BadFrameNtf(Message): ...
+
+@message("org.arl.unet.phy.BadRangeNtf")
+class BadRangeNtf(Message): ...
+
+@message("org.arl.unet.phy.BeaconReq")
+class BeaconReq(Message): ...
+
+@message("org.arl.unet.phy.ClearSyncReq")
+class ClearSyncReq(Message): ...
+
+@message("org.arl.unet.phy.CollisionNtf")
+class CollisionNtf(Message): ...
+
+@message("org.arl.unet.phy.RxFrameNtf")
+class RxFrameNtf(DatagramNtf): ...
+
+@message("org.arl.unet.phy.RxFrameStartNtf")
+class RxFrameStartNtf(Message): ...
+
+@message("org.arl.unet.phy.SyncInfoReq")
+class SyncInfoReq(Message): ...
+
+@message("org.arl.unet.phy.SyncInfoRsp")
+class SyncInfoRsp(Message): ...
+
+@message("org.arl.unet.phy.TxFrameNtf")
+class TxFrameNtf(DatagramTransmissionNtf): ...
+
+@message("org.arl.unet.phy.TxFrameReq")
+class TxFrameReq(DatagramReq): ...
+
+@message("org.arl.unet.phy.TxFrameStartNtf")
+class TxFrameStartNtf(Message): ...
+
+@message("org.arl.unet.phy.TxRawFrameReq")
+class TxRawFrameReq(Message): ...
+
 
 # addr
-AddressAllocReq = MessageClass("org.arl.unet.addr.AddressAllocReq")
-AddressAllocRsp = MessageClass("org.arl.unet.addr.AddressAllocRsp")
-AddressResolutionReq = MessageClass("org.arl.unet.addr.AddressResolutionReq")
-AddressResolutionRsp = MessageClass("org.arl.unet.addr.AddressResolutionRsp")
+@message("org.arl.unet.addr.AddressAllocReq")
+class AddressAllocReq(Message): ...
+
+@message("org.arl.unet.addr.AddressAllocRsp")
+class AddressAllocRsp(Message): ...
+
+@message("org.arl.unet.addr.AddressResolutionReq")
+class AddressResolutionReq(Message): ...
+
+@message("org.arl.unet.addr.AddressResolutionRsp")
+class AddressResolutionRsp(Message): ...
+
 
 # bb
-BasebandSignal = MessageClass("org.arl.unet.bb.BasebandSignal")
-RecordBasebandSignalReq = MessageClass("org.arl.unet.bb.RecordBasebandSignalReq")
-RxBasebandSignalNtf = MessageClass("org.arl.unet.bb.RxBasebandSignalNtf", BasebandSignal)
-TxBasebandSignalReq = MessageClass("org.arl.unet.bb.TxBasebandSignalReq", BasebandSignal)
+@message("org.arl.unet.bb.BasebandSignal")
+class BasebandSignal(Message): ...
+
+@message("org.arl.unet.bb.RecordBasebandSignalReq")
+class RecordBasebandSignalReq(Message): ...
+
+@message("org.arl.unet.bb.RxBasebandSignalNtf")
+class RxBasebandSignalNtf(BasebandSignal): ...
+
+@message("org.arl.unet.bb.TxBasebandSignalReq")
+class TxBasebandSignalReq(BasebandSignal): ...
+
 
 # link
-LinkStatusNtf = MessageClass("org.arl.unet.link.LinkStatusNtf")
+@message("org.arl.unet.link.LinkStatusNtf")
+class LinkStatusNtf(Message): ...
+
 
 # localization
-RangeNtf = MessageClass("org.arl.unet.localization.RangeNtf")
-RangeReq = MessageClass("org.arl.unet.localization.RangeReq")
-RespondReq = MessageClass("org.arl.unet.localization.RespondReq")
-InterrogationNtf = MessageClass("org.arl.unet.localization.InterrogationNtf")
+@message("org.arl.unet.localization.RangeNtf")
+class RangeNtf(Message): ...
+
+@message("org.arl.unet.localization.RangeReq")
+class RangeReq(Message): ...
+
+@message("org.arl.unet.localization.RespondReq")
+class RespondReq(Message): ...
+
+@message("org.arl.unet.localization.InterrogationNtf")
+class InterrogationNtf(Message): ...
+
 
 # mac
-ReservationAcceptReq = MessageClass("org.arl.unet.mac.ReservationAcceptReq")
-ReservationCancelReq = MessageClass("org.arl.unet.mac.ReservationCancelReq")
-ReservationReq = MessageClass("org.arl.unet.mac.ReservationReq")
-ReservationRsp = MessageClass("org.arl.unet.mac.ReservationRsp")
-ReservationStatusNtf = MessageClass("org.arl.unet.mac.ReservationStatusNtf")
-RxAckNtf = MessageClass("org.arl.unet.mac.RxAckNtf")
-TxAckReq = MessageClass("org.arl.unet.mac.TxAckReq")
+@message("org.arl.unet.mac.ReservationAcceptReq")
+class ReservationAcceptReq(Message): ...
+
+@message("org.arl.unet.mac.ReservationCancelReq")
+class ReservationCancelReq(Message): ...
+
+@message("org.arl.unet.mac.ReservationReq")
+class ReservationReq(Message): ...
+
+@message("org.arl.unet.mac.ReservationRsp")
+class ReservationRsp(Message): ...
+
+@message("org.arl.unet.mac.ReservationStatusNtf")
+class ReservationStatusNtf(Message): ...
+
+@message("org.arl.unet.mac.RxAckNtf")
+class RxAckNtf(Message): ...
+
+@message("org.arl.unet.mac.TxAckReq")
+class TxAckReq(Message): ...
+
 
 # remote
-RemoteFileGetReq = MessageClass("org.arl.unet.remote.RemoteFileGetReq")
-RemoteFileNtf = MessageClass("org.arl.unet.remote.RemoteFileNtf")
-RemoteFilePutReq = MessageClass("org.arl.unet.remote.RemoteFilePutReq")
-RemoteFailureNtf = MessageClass("org.arl.unet.remote.RemoteFailureNtf", DatagramFailureNtf)
-RemoteSuccessNtf = MessageClass("org.arl.unet.remote.RemoteSuccessNtf", DatagramDeliveryNtf)
-RemoteMessageReq = MessageClass("org.arl.unet.remote.RemoteMessageReq", DatagramReq)
-RemoteMessageNtf = MessageClass("org.arl.unet.remote.RemoteMessageNtf", DatagramNtf)
-RemoteTextNtf = MessageClass("org.arl.unet.remote.RemoteTextNtf", RemoteMessageNtf)
-RemoteTextReq = MessageClass("org.arl.unet.remote.RemoteTextReq", RemoteMessageReq)
-RemoteExecReq = MessageClass("org.arl.unet.remote.RemoteExecReq", RemoteMessageReq)
+@message("org.arl.unet.remote.RemoteFileGetReq")
+class RemoteFileGetReq(Message): ...
+
+@message("org.arl.unet.remote.RemoteFileNtf")
+class RemoteFileNtf(Message): ...
+
+@message("org.arl.unet.remote.RemoteFilePutReq")
+class RemoteFilePutReq(Message): ...
+
+@message("org.arl.unet.remote.RemoteFailureNtf")
+class RemoteFailureNtf(DatagramFailureNtf): ...
+
+@message("org.arl.unet.remote.RemoteSuccessNtf")
+class RemoteSuccessNtf(DatagramDeliveryNtf): ...
+
+@message("org.arl.unet.remote.RemoteMessageReq")
+class RemoteMessageReq(DatagramReq): ...
+
+@message("org.arl.unet.remote.RemoteMessageNtf")
+class RemoteMessageNtf(DatagramNtf): ...
+
+@message("org.arl.unet.remote.RemoteTextNtf")
+class RemoteTextNtf(RemoteMessageNtf): ...
+
+@message("org.arl.unet.remote.RemoteTextReq")
+class RemoteTextReq(RemoteMessageReq): ...
+
+@message("org.arl.unet.remote.RemoteExecReq")
+class RemoteExecReq(RemoteMessageReq): ...
+
 
 # scheduler
-AddScheduledSleepReq = MessageClass("org.arl.unet.scheduler.AddScheduledSleepReq")
-GetSleepScheduleReq = MessageClass("org.arl.unet.scheduler.GetSleepScheduleReq")
-RemoveScheduledSleepReq = MessageClass("org.arl.unet.scheduler.RemoveScheduledSleepReq")
-SleepScheduleRsp = MessageClass("org.arl.unet.scheduler.SleepScheduleRsp")
-WakeFromSleepNtf = MessageClass("org.arl.unet.scheduler.WakeFromSleepNtf")
+@message("org.arl.unet.scheduler.AddScheduledSleepReq")
+class AddScheduledSleepReq(Message): ...
+
+@message("org.arl.unet.scheduler.GetSleepScheduleReq")
+class GetSleepScheduleReq(Message): ...
+
+@message("org.arl.unet.scheduler.RemoveScheduledSleepReq")
+class RemoveScheduledSleepReq(Message): ...
+
+@message("org.arl.unet.scheduler.SleepScheduleRsp")
+class SleepScheduleRsp(Message): ...
+
+@message("org.arl.unet.scheduler.WakeFromSleepNtf")
+class WakeFromSleepNtf(Message): ...
+
 
 # state
-ClearStateReq = MessageClass("org.arl.unet.state.ClearStateReq")
-SaveStateReq = MessageClass("org.arl.unet.state.SaveStateReq")
+@message("org.arl.unet.state.ClearStateReq")
+class ClearStateReq(Message): ...
+
+@message("org.arl.unet.state.SaveStateReq")
+class SaveStateReq(Message): ...
+
 
 
 # Build __all__ dynamically from module globals (message classes only)

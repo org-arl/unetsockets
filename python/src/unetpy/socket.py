@@ -7,7 +7,7 @@ from math import isnan
 from threading import Thread
 from typing import Any, Iterable, Optional, Sequence, Union, Callable
 
-from fjagepy import AgentID, Gateway, Message, Performative
+from fjagepy import AgentID, Connector, Gateway, Message, Performative
 from .constants import Protocol, Services, Topics, Address, Priority, Robustness
 from .messages import (
     AddressResolutionReq,
@@ -98,40 +98,53 @@ class UnetSocket:
     messageClass: Optional[str]
     remoteRecipient: Optional[str]
     mailbox: Optional[str]
+    localAddress: int
 
     def __init__(
         self,
-        hostname: str,
-        port: int = 1100
+        hostname: str = "localhost",
+        port: int = 1100,
+        *,
+        connector: Optional[Connector] = None,
     ) -> None:
-        """Create a new UnetSocket connected to the specified host.
+        """Create a new UnetSocket connected to a UnetStack node.
+
+        Connects over TCP by default. To use another transport, such as a
+        serial port, pass a fjagepy `Connector` as `connector`. `hostname`
+        and `port` are then ignored.
 
         Args:
             hostname: Hostname or IP address of the UnetStack node.
             port: TCP port number (default: 1100).
+            connector: fjagepy Connector to use instead of TCP, such as a `SerialConnector`.
 
         Example:
             >>> sock = UnetSocket("localhost", 1100)
             >>> sock.getLocalAddress()
             232
             >>> sock.close()
+
+            >>> from unetpy import SerialConnector
+            >>> sock = UnetSocket(connector=SerialConnector("/dev/ttyUSB0", 115200))
         """
-        self.gw: Optional[Gateway] = Gateway(hostname, port)
+        self.gw: Optional[Gateway] = Gateway(hostname, port, connector=connector)
         self.sendMode = UnetSocket.SEMI_BLOCKING
         self.localProtocol = -1
         self.remoteAddress = -1
         self.remoteProtocol = Protocol.DATA
         self.timeout = UnetSocket.BLOCKING
         self.provider = None
+        self._auto_provider = False
         self.ttl = float('nan')
-        self.priority = Priority.NORMAL;
-        self.robustness = Robustness.NORMAL;
-        self.reliability : Optional[bool] = None;
-        self.route = None;
-        self.mimeType = None;
-        self.messageClass = None;
-        self.remoteRecipient = None;
-        self.mailbox = None;
+        self.priority = Priority.NORMAL
+        self.robustness = Robustness.NORMAL
+        self.reliability = None
+        self.route = None
+        self.mimeType = None
+        self.messageClass = None
+        self.remoteRecipient = None
+        self.mailbox = None
+        self.localAddress = -1
         self._param_change_callbacks: dict[str, Callable[[Any], None]] = {}
         self._subscribe_datagrams()
 
@@ -147,7 +160,10 @@ class UnetSocket:
         # subscribe to paramchange for local address
         if nodeinfo is not None:
             self.onParamChange("node", "address", self._update_local_address)
-            self.localAddress = nodeinfo.address
+            self._update_local_address(nodeinfo.address)
+
+        # refresh cached state when the gateway reconnects
+        self.gw.connector.add_connection_listener(self._on_connection)
 
     def __enter__(self) -> "UnetSocket":
         return self
@@ -155,29 +171,56 @@ class UnetSocket:
     def __exit__(self, exc_type, exc, tb) -> None:
         self.close()
 
-    def _update_local_address(self, new_address: int) -> None:
+    def _update_local_address(self, new_address: Optional[int]) -> None:
         logger.debug(f"Local address changed to {new_address}")
-        self.localAddress = new_address
+        self.localAddress = new_address if new_address is not None else -1
+
+    def _on_connection(self, connected: bool) -> None:
+        # Called on the connector's thread, so do the (blocking) refresh elsewhere.
+        if connected and self.gw is not None:
+            Thread(target=self._refresh_after_reconnect, daemon=True).start()
+
+    def _refresh_after_reconnect(self) -> None:
+        # Parameter changes made while disconnected were missed, and the node
+        # may have restarted with a different address or agents.
+        logger.debug("Gateway reconnected, refreshing cached socket state")
+        if self._auto_provider:
+            self.provider = None
+            self._auto_provider = False
+        gw = self.gw
+        if gw is None:
+            return
+        try:
+            nodeinfo = gw.agentForService(Services.NODE_INFO)
+            if nodeinfo is not None:
+                self._update_local_address(nodeinfo.address)
+        except Exception:
+            logger.warning("Unable to refresh local address after reconnect", exc_info=True)
 
     def _param_change_handler(self) -> None:
         while True:
-            if self.gw is None:
+            gw = self.gw
+            if gw is None:
                 break
             try:
-                ntf = self.gw.receive(lambda msg: isinstance(msg, ParamChangeNtf), UnetSocket.BLOCKING)
-                logger.debug(f"Received parameter change notification: {ntf}")
-                if ntf is not None and ntf.paramValues is not None:
-                    sender = isinstance(ntf.sender, AgentID) and ntf.sender.get_name() or str(ntf.sender)
-                    for param, value in ntf.paramValues.items():
-                        pname = param.split(".")[-1] if "." in param else param
-                        key = f"{sender}:{pname}"
-                        callback = self._param_change_callbacks.get(key, None)
-                        if callback is not None:
-                            logger.debug(f"Invoking parameter change callback for {key} with value {value}")
-                            callback(value)
-            except Exception as e:
+                ntf = gw.receive(lambda msg: isinstance(msg, ParamChangeNtf), UnetSocket.BLOCKING)
+            except Exception:
                 logger.error("Error in parameter change listener thread", exc_info=True)
                 break
+            logger.debug(f"Received parameter change notification: {ntf}")
+            if ntf is None or getattr(ntf, "paramValues", None) is None:
+                continue
+            sender = ntf.sender.get_name() if isinstance(ntf.sender, AgentID) else str(ntf.sender)
+            for param, value in ntf.paramValues.items():
+                key = f"{sender}:{param.split('.')[-1]}"
+                callback = self._param_change_callbacks.get(key)
+                if callback is None:
+                    continue
+                logger.debug(f"Invoking parameter change callback for {key} with value {value}")
+                try:
+                    callback(value)
+                except Exception:
+                    logger.error(f"Parameter change callback for {key} failed", exc_info=True)
 
     def _subscribe_datagrams(self) -> None:
         if self.gw is None:
@@ -203,10 +246,12 @@ class UnetSocket:
             >>> sock.isClosed()
             True
         """
-        if self.gw is None:
+        gw = self.gw
+        if gw is None:
             return
-        self.gw.close()
         self.gw = None
+        gw.connector.remove_connection_listener(self._on_connection)
+        gw.close()
 
     def isClosed(self) -> bool:
         """Check if the socket is closed.
@@ -333,14 +378,18 @@ class UnetSocket:
 
         if self.gw is None:
             return -1
+        if self.localAddress >= 0:
+            return self.localAddress
         nodeinfo = self.gw.agentForService(Services.NODE_INFO)
         if nodeinfo is None:
             logger.error("No NODE_INFO service provider found.")
             return -1
-        if nodeinfo.address is not None:
-            return nodeinfo.address
-        logger.error("Unable to retrieve local node address.")
-        return -1
+        address = nodeinfo.address
+        if address is None:
+            logger.error("Unable to retrieve local node address.")
+            return -1
+        self._update_local_address(address)
+        return address
 
     def getLocalProtocol(self) -> int:
         """Get the protocol number that the socket is bound to.
@@ -617,7 +666,7 @@ class UnetSocket:
         Services.PHYSICAL, and Services.DATAGRAM.
         """
         self.provider = provider
-
+        self._auto_provider = False
 
     def send(
         self,
@@ -701,7 +750,7 @@ class UnetSocket:
 
         return isinstance(ntf, (DatagramDeliveryNtf, DatagramTransmissionNtf))
 
-    def receive(self, timeout: Optional[int] = None) -> Optional[DatagramNtf]: # type: ignore
+    def receive(self, timeout: Optional[int] = None) -> Optional[DatagramNtf]:
         """Receive a datagram sent to the local node.
 
         If the socket is bound, only receives datagrams matching the bound protocol.
@@ -902,7 +951,7 @@ class UnetSocket:
         data: Union[bytes, bytearray, Sequence[int], Message, str],
         to: Optional[int],
         protocol: Optional[int],
-    ) -> Optional[DatagramReq]: # type: ignore
+    ) -> Optional[DatagramReq]:
         if isinstance(data, Message):
             if not isinstance(data, DatagramReq):
                 logger.error("Message provided is not a DatagramReq")
@@ -918,8 +967,8 @@ class UnetSocket:
                 req = DatagramReq()
             else:
                 req = RemoteMessageReq()
-                if (self.mimeType is not None):
-                    req.mimeType = self.mimeType;
+                if self.mimeType is not None:
+                    req.mimeType = self.mimeType
                 req.messageClass = self.messageClass
                 req.remoteRecipient = self.remoteRecipient
                 req.mailbox = self.mailbox
@@ -974,6 +1023,7 @@ class UnetSocket:
             agent = self.gw.agentForService(service)
             if agent is not None:
                 self.provider = agent
+                self._auto_provider = True
                 break
         return self.provider
 
