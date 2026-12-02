@@ -282,6 +282,7 @@ This pre-release was published after 3.0, and its changes are relative to 3.0.
 - IPython pretty-printing for messages and agents.
 - Requires fjagepy `>=1.4.2b2`.
 
+[4.2.0]: https://github.com/org-arl/unetsockets/releases/tag/unetpy-v4.2.0
 [4.1.1]: https://github.com/org-arl/unetsockets/releases/tag/unetpy-v4.1.1
 [4.1.0]: https://github.com/org-arl/unetsockets/releases/tag/unetpy-v4.1.0
 [4.0.0]: https://github.com/org-arl/unetsockets/releases/tag/unetpy-v4.0.0
