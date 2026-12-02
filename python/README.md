@@ -32,7 +32,6 @@ from unetpy import (
     AgentID,
     Performative,
     Message,
-    MessageClass,
     UnetSocket,
     Protocol,
     Services,
@@ -47,7 +46,7 @@ from unetpy import (
 
 ### Pre-defined Messages and Services
 
-Message classes mirror the UnetStack class hierarchy, so inheritance behaves exactly like it does on the modem. That means helper checks such as `isinstance(rx, DatagramNtf)` succeed even when `rx` is an `RxFrameNtf`. You can construct requests without manually calling `MessageClass`:
+Message classes mirror the UnetStack class hierarchy, so inheritance behaves exactly like it does on the modem. That means helper checks such as `isinstance(rx, DatagramNtf)` succeed even when `rx` is an `RxFrameNtf`. Fields can be set as attributes or passed as keyword arguments (`DatagramReq(to=31, data=[1, 2, 3])`):
 
 ```python
 from unetpy import Gateway, Services, DatagramReq
@@ -82,6 +81,15 @@ with UnetSocket("localhost", 1101) as sock:
     gw = sock.getGateway()
     shell = gw.agentForService(Services.SHELL)
     print(shell.language)
+```
+
+To talk to a modem over a serial port instead of TCP, pass a fjagepy connector (needs `pip install "unetpy[serial]"`):
+
+```python
+from unetpy import SerialConnector, UnetSocket
+
+with UnetSocket(connector=SerialConnector("/dev/ttyUSB0", 115200)) as sock:
+    print(sock.getLocalAddress())
 ```
 
 ### Coordinate helpers

@@ -50,10 +50,14 @@ blocking receives on top of fjåge's Gateway.
 ## Constructor
 
 ```python
-UnetSocket(hostname: 'str', port: 'int' = 1100) -> 'None'
+UnetSocket(hostname: 'str' = 'localhost', port: 'int' = 1100, *, connector: 'Optional[Connector]' = None) -> 'None'
 ```
 
-Create a new UnetSocket connected to the specified host.
+Create a new UnetSocket connected to a UnetStack node.
+
+Connects over TCP by default. To use another transport, such as a
+serial port, pass a fjagepy `Connector` as `connector`. `hostname`
+and `port` are then ignored.
 
 
 **Parameters:**
@@ -62,6 +66,7 @@ Create a new UnetSocket connected to the specified host.
 |-----------|-------------|
 | `hostname` | Hostname or IP address of the UnetStack node. |
 | `port` | TCP port number (default: 1100). |
+| `connector` | fjagepy Connector to use instead of TCP, such as a `SerialConnector`. |
 
 **Example:**
 
@@ -70,6 +75,9 @@ Create a new UnetSocket connected to the specified host.
     >>> sock.getLocalAddress()
     232
     >>> sock.close()
+
+    >>> from unetpy import SerialConnector
+    >>> sock = UnetSocket(connector=SerialConnector("/dev/ttyUSB0", 115200))
 ```
 
 ---

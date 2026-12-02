@@ -34,6 +34,19 @@ with UnetSocket("localhost", 1100) as sock:
 # Socket is automatically closed here
 ```
 
+### Connecting over a Serial Port
+
+To connect over a serial port instead of TCP, pass a fjagepy `SerialConnector` (needs `pip install "unetpy[serial]"`). Any other fjagepy `Connector` works the same way.
+
+```python
+from unetpy import SerialConnector, UnetSocket
+
+with UnetSocket(connector=SerialConnector("/dev/ttyUSB0", 115200)) as sock:
+    print(f"Local address: {sock.getLocalAddress()}")
+```
+
+If the connection drops, the gateway reconnects in the background, and its subscriptions are restored and the socket re-reads the local address.
+
 ## Sending Data
 
 ### Simple Send

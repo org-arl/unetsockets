@@ -16,7 +16,10 @@ from unetpy import (
     RemoteMessageReq,
     ReservationStatus,
     RouteInfo,
+    RxFrameNtf,
     Services,
+    TCPConnector,
+    TxFrameReq,
     UnetSocket,
     Priority,
     Robustness
@@ -72,6 +75,43 @@ class TestUnetSocketConstruction:
         with UnetSocket(NODE_A_HOST, NODE_A_PORT) as sock:
             gw = sock.getGateway()
             assert isinstance(gw, Gateway)
+
+
+class TestUnetSocketConnector:
+    """Tests for connecting through a fjagepy Connector."""
+
+    def test_socket_accepts_connector(self):
+        """UnetSocket should connect through a given Connector, ignoring hostname and port."""
+        with UnetSocket(connector=TCPConnector(NODE_A_HOST, NODE_A_PORT)) as sock:
+            assert sock.getLocalAddress() == NODE_A_ADDRESS
+            assert sock.agentForService(Services.PHYSICAL) is not None
+
+
+class TestMessages:
+    """Tests for the UnetStack message classes."""
+
+    def test_import_has_no_deprecation_warnings(self):
+        """Importing unetpy should not trigger fjagepy deprecation warnings."""
+        import os
+        import subprocess
+        import sys
+        # fresh interpreter, since reloading would re-register the message classes
+        env = {**os.environ, "PYTHONPATH": os.pathsep.join(sys.path)}
+        subprocess.run([sys.executable, "-W", "error::DeprecationWarning", "-c", "import unetpy"], check=True, env=env)
+
+    def test_messages_serialize_and_inflate_with_java_class_names(self):
+        """Messages should keep their Java class name, hierarchy and keyword fields."""
+        from unetpy import Message
+        req = TxFrameReq(to=NODE_B_ADDRESS, data=[1, 2])
+        assert isinstance(req, DatagramReq)
+        assert req.perf == Performative.REQUEST
+        assert req.to_json()["clazz"] == "org.arl.unet.phy.TxFrameReq"
+        assert req.to_json()["data"]["to"] == NODE_B_ADDRESS
+
+        ntf = Message.from_json({"clazz": "org.arl.unet.phy.RxFrameNtf", "data": {"from": 31, "data": [3]}})
+        assert type(ntf).__name__ == "RxFrameNtf"
+        assert isinstance(ntf, DatagramNtf)
+        assert ntf.from_ == 31
 
 
 class TestUnetSocketLocalAddress:
@@ -590,3 +630,39 @@ class TestUnetSocketParamChange:
             time.sleep(0.3)
 
             assert sock.localAddress == initial_addr
+
+    def test_failing_callback_does_not_stop_param_change_handling(self):
+        """An exception in one callback should not stop later callbacks."""
+        with UnetSocket(NODE_A_HOST, NODE_A_PORT) as sock:
+            node_agent = sock.agent("node")
+            assert node_agent is not None
+            initial_addr = node_agent.address
+            seen = []
+
+            def bad_callback(value):
+                seen.append(value)
+                raise RuntimeError("callback failure")
+
+            sock.onParamChange("node", "nodeName", bad_callback)
+            try:
+                node_agent.nodeName = "X"
+                time.sleep(0.3)
+                node_agent.address = 9
+                time.sleep(0.3)
+                assert seen == ["X"]
+                assert sock.localAddress == 9
+            finally:
+                node_agent.nodeName = "A"
+                node_agent.address = initial_addr
+                time.sleep(0.3)
+            assert sock.localAddress == initial_addr
+
+    def test_reconnect_refreshes_local_address(self):
+        """A reconnect should re-read the local address, since changes may have been missed."""
+        with UnetSocket(NODE_A_HOST, NODE_A_PORT) as sock:
+            sock.localAddress = 999
+            sock.gw.connector._notify_connection(True)
+            deadline = time.time() + 5
+            while sock.localAddress != NODE_A_ADDRESS and time.time() < deadline:
+                time.sleep(0.1)
+            assert sock.localAddress == NODE_A_ADDRESS

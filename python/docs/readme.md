@@ -24,6 +24,7 @@
 - **Pre-defined message classes** - All UnetStack messages available as direct imports (`DatagramReq`, `DatagramNtf`, etc.)
 - **Coordinate utilities** - Convert between GPS and local coordinates
 - **Context manager support** - Use `with` statements for automatic cleanup
+- **TCP or serial** - Connect over TCP, or pass any fjagepy `Connector` such as `SerialConnector`
 
 ## Basic Example
 

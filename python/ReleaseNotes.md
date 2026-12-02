@@ -2,6 +2,27 @@
 
 This file covers the `unetpy` Python package published on [PyPI](https://pypi.org/project/unetpy/).
 
+## [4.2.0] - 2026-12-02
+
+### Added
+
+- `UnetSocket` takes an optional `connector` keyword argument to connect through any fjagepy `Connector` instead of TCP, for example `UnetSocket(connector=SerialConnector("/dev/ttyUSB0", 115200))`. `hostname` now defaults to `"localhost"`.
+- `serial` optional dependency, so `pip install "unetpy[serial]"` installs pyserial for `SerialConnector`.
+- After the gateway reconnects, `UnetSocket` re-reads the local node address and, if it chose the service provider itself, chooses it again on the next send.
+
+### Changed
+
+- Requires Python 3.10 or newer, since fjagepy 3.1.0 does.
+- Updated fjagepy requirement to `>=3.1.0,<4`. This brings back subscriptions after a reconnect, so `UnetSocket` keeps receiving datagrams and parameter changes after the connection drops and comes back.
+- Message classes are now `Message` subclasses registered with fjagepy's `@message` decorator instead of `MessageClass()`, so importing unetpy no longer triggers fjagepy deprecation warnings. Names, keyword arguments and the class hierarchy are unchanged.
+- `getLocalAddress()` returns the cached local address, which is kept up to date by parameter change notifications, instead of querying the node every time.
+- Parameter reads on agents (for example `phy.MTU`) use fjagepy's default request timeout, which is 1 s since fjagepy 2.2.0 (it was 10 s).
+
+### Fixed
+
+- An exception in an `onParamChange()` callback no longer stops all later parameter change callbacks.
+- `receive()` no longer fails when the node has no `NODE_INFO` agent. It then receives only broadcast datagrams.
+
 ## [4.1.1] - 2026-07-22
 
 ### Added
