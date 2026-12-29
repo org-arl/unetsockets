@@ -16,7 +16,7 @@ using namespace unetsocket;
 UnetSocket sock("localhost", 1101);
 ```
 
-A third argument gives the options of the gateway that the socket uses. The socket closes when it goes out of scope, or earlier with `close()`. After that, `isClosed()` is true and every call that needs the node throws `GatewayClosedError`.
+A third argument gives the options of the gateway that the socket uses. The socket closes when it goes out of scope, or earlier with `close()`. After that, `isClosed()` is true and every call that needs the node throws `GatewayClosedError`. `isClosed()` is also true once the gateway of the socket is closed, or the connection to the node is lost for good.
 
 A socket can be moved but not copied. It may be shared between threads, but only one thread at a time should wait in `receive()`.
 

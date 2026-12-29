@@ -12,7 +12,7 @@ use unetsocket::{Protocol, UnetSocket};
 let sock = UnetSocket::new("localhost", 1101)?;
 ```
 
-`UnetSocket::with_options()` also takes the options of the gateway that the socket uses, such as whether to reconnect when the connection is lost. The socket closes when it is dropped, or earlier with `close()`. After that, `is_closed()` is true and every call that needs the node fails with `Error::GatewayClosed`.
+`UnetSocket::with_options()` also takes the options of the gateway that the socket uses, such as whether to reconnect when the connection is lost. The socket closes when it is dropped, or earlier with `close()`. After that, `is_closed()` is true and every call that needs the node fails with `Error::GatewayClosed`. `is_closed()` is also true once the gateway of the socket is closed, or the connection to the node is lost for good.
 
 All the methods take `&self`, so a socket can be shared between threads, for example in an `Arc`. Only one thread at a time should wait in `receive()`.
 

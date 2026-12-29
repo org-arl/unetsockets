@@ -15,7 +15,7 @@ UnetSocket *sock = new_UnetSocket("localhost", 1101, NULL, &err);
 
 The third argument is the options of the gateway that the socket uses, or `NULL` for the defaults. `new_UnetSocket()` returns `NULL` if the node cannot be reached.
 
-`unet_free(sock)` closes the socket and releases it. `UnetSocket_close()` only closes it: calls on a closed socket are safe, and those that need the node fail with `UNET_ERR_CLOSED`.
+`unet_free(sock)` closes the socket and releases it. `UnetSocket_close()` only closes it: calls on a closed socket are safe, and those that need the node fail with `UNET_ERR_CLOSED`. `UnetSocket_isClosed()` is also true once the gateway of the socket is closed, or the connection to the node is lost for good.
 
 A socket may be shared between threads. Only one thread at a time should wait in `UnetSocket_receive()`.
 
@@ -37,7 +37,7 @@ A failure is reported through the last argument, `int *err`, which may be `NULL`
 
 ## Ownership
 
-Whatever the library returns as a pointer is released by the caller with `unet_free()`: a socket, a received message, an agent ID, a text. The exception is the gateway from `UnetSocket_getGateway()`, which belongs to the socket.
+Whatever the library returns as a pointer is released by the caller with `unet_free()`: a socket, a received message, an agent ID, a text. There are two exceptions. The gateway from `UnetSocket_getGateway()` belongs to the socket. The text from `AgentID_getName()`, `Map_key()` and `Map_getString()` belongs to the agent ID or the map that it is read from, and is valid until that is released.
 
 A message made with one of the `new_...()` macros lives in the block where it is made, and is not released.
 
@@ -144,7 +144,7 @@ unet_free(all);
 unet_free(phy);
 ```
 
-A getter returns true if the parameter has a value. A setter returns true if the agent reports the parameter after the change, and stores the reported value where its second-last argument points, if that is not `NULL`. `AgentID_getAllIndexed()` reads all the indexed parameters at an index. A parameter whose value is a Java enum is read with `AgentID_getString()` and set with `AgentID_setString()`, as text such as `"UP"`.
+A getter returns true if the parameter has a value. A setter returns true if the agent reports the parameter after the change. A setter of a number or a flag, such as `AgentID_setDouble()`, also stores the reported value where its second-last argument points, if that is not `NULL`. A setter of a text or an array has no such argument. `AgentID_getAllIndexed()` reads all the indexed parameters at an index. A parameter whose value is a Java enum is read with `AgentID_getString()` and set with `AgentID_setString()`, as text such as `"UP"`.
 
 ## Messages
 

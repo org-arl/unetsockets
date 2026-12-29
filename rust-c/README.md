@@ -150,7 +150,7 @@ The tests run against a two-node simulation of UnetStack, which they start from 
 UNET_HOME=/path/to/unet test/run.sh
 ```
 
-The script starts the simulation, runs the Rust, C and C++ tests, and stops the simulation. The tests of the message classes need no simulation, and run with `cargo test -p unetsocket --test messages`.
+The script starts the simulation, runs the Rust, C and C++ tests, and stops the simulation. It needs TCP ports 1101 and 1102 to be free. The tests of the message classes need no simulation, and run with `cargo test -p unetsocket --test messages`.
 
 ## Message classes
 
