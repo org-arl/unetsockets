@@ -10,10 +10,19 @@
 use unetsocket::messages::{RecordBasebandSignalReq, RxBasebandSignalNtf};
 use unetsocket::{GenericMessage, Performative, Services, UnetSocket};
 
-fn main() -> unetsocket::Result<()> {
+fn main() {
+    if let Err(error) = run() {
+        support::fail(&error.to_string());
+    }
+}
+
+fn run() -> unetsocket::Result<()> {
     let args = support::arguments("rxsignal <host> <port> [samples]", 2, 3);
     let (host, port) = (&args[0], support::number(&args[1]));
     let samples = if args.len() > 2 { support::number(&args[2]) } else { 1024 };
+    if samples < 1 {
+        support::fail("the number of samples must be at least 1");
+    }
 
     let sock = UnetSocket::new(host, port)?;
 

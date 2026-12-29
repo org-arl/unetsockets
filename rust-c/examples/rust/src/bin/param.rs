@@ -12,7 +12,13 @@
 
 use unetsocket::{UnetSocket, Value};
 
-fn main() -> unetsocket::Result<()> {
+fn main() {
+    if let Err(error) = run() {
+        support::fail(&error.to_string());
+    }
+}
+
+fn run() -> unetsocket::Result<()> {
     let args = support::arguments("param <host> <port> <agent> [name [value]]", 3, 5);
     let (host, port) = (&args[0], support::number(&args[1]));
     let (agent, index) = support::agent_and_index(&args[2]);
@@ -33,6 +39,9 @@ fn main() -> unetsocket::Result<()> {
         // type.
         let name = &args[3];
         let value: Value = agent.get_indexed(name, index)?;
+        if matches!(value, Value::Null) {
+            support::fail("the agent has no such parameter");
+        }
         println!("{name} = {}", support::text_from_value(&value));
     }
 

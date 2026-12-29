@@ -9,7 +9,6 @@
  */
 
 #include "support.hpp"
-#include <cstdlib>
 #include <iostream>
 #include <unetsocket.hpp>
 
@@ -18,7 +17,7 @@ using namespace unetsocket;
 int main(int argc, char **argv) {
   checkArguments(argc, 2, argc, "lookup <host> <port> [node]...");
   std::string host = argv[1];
-  int port = std::atoi(argv[2]);
+  int port = wholeNumber(argv[2]);
 
   try {
     UnetSocket sock(host, port);

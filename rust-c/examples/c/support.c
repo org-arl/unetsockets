@@ -19,6 +19,26 @@ void fail(const char *message) {
   exit(1);
 }
 
+double number(const char *text) {
+  char *end = NULL;
+  double value = strtod(text, &end);
+  if (*text == '\0' || *end != '\0') {
+    fprintf(stderr, "%s is not a number\n", text);
+    exit(1);
+  }
+  return value;
+}
+
+int whole_number(const char *text) {
+  char *end = NULL;
+  long value = strtol(text, &end, 10);
+  if (*text == '\0' || *end != '\0') {
+    fprintf(stderr, "%s is not a whole number\n", text);
+    exit(1);
+  }
+  return (int)value;
+}
+
 int32_t address_from_text(const char *text) {
   char *end = NULL;
   long address = strtol(text, &end, 10);
@@ -26,10 +46,10 @@ int32_t address_from_text(const char *text) {
 }
 
 void agent_and_index(const char *text, char *name, int32_t *index) {
-  int found = -1;
+  char digits[16];
   name[0] = '\0';
-  sscanf(text, "%63[^[][%d]", name, &found);
-  *index = found;
+  int parts = sscanf(text, "%63[^[][%15[^]]]", name, digits);
+  *index = parts == 2 ? whole_number(digits) : -1;
 }
 
 bool set_from_text(const AgentID *agent, const char *name, int32_t index, const char *text) {
@@ -87,7 +107,7 @@ FloatArray read_signal(void) {
 
 void print_signal(FloatArray signal) {
   for (size_t i = 0; i < signal.length; i++) {
-    if (signal.isComplex) printf("%g %g\n", signal.data[2 * i], signal.data[2 * i + 1]);
-    else printf("%g\n", signal.data[i]);
+    if (signal.isComplex) printf("%.9g %.9g\n", signal.data[2 * i], signal.data[2 * i + 1]);
+    else printf("%.9g\n", signal.data[i]);
   }
 }

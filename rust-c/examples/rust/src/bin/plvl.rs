@@ -11,7 +11,13 @@
 
 use unetsocket::{Services, UnetSocket};
 
-fn main() -> unetsocket::Result<()> {
+fn main() {
+    if let Err(error) = run() {
+        support::fail(&error.to_string());
+    }
+}
+
+fn run() -> unetsocket::Result<()> {
     let args = support::arguments("plvl <host> <port> [level]", 2, 3);
     let (host, port) = (&args[0], support::number(&args[1]));
     let level: Option<f64> = args.get(2).map(|text| support::number(text));

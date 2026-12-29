@@ -16,6 +16,12 @@ void check_arguments(int argc, int least, int most, const char *usage);
 /* Prints a message and ends the program. */
 void fail(const char *message);
 
+/* The number that a text holds, such as -6 or 0.5. Ends the program if the text is not a number. */
+double number(const char *text);
+
+/* The whole number that a text holds, such as a port. Ends the program if the text is not one. */
+int whole_number(const char *text);
+
 /* The address that a text holds, such as 31, or -1 if the text is not a number. */
 int32_t address_from_text(const char *text);
 
@@ -24,7 +30,8 @@ int32_t address_from_text(const char *text);
 void agent_and_index(const char *text, char *name, int32_t *index);
 
 /* Sets a parameter to the value that a text stands for: a number, true or false, or else the
-   text itself. `index` is -1 for a parameter without an index. Returns true if the agent reports the parameter after the change. */
+   text itself. `index` is -1 for a parameter without an index. Returns true if the agent reports
+   the parameter after the change. */
 bool set_from_text(const AgentID *agent, const char *name, int32_t index, const char *text);
 
 /* Prints one value of a map, whatever its type. */

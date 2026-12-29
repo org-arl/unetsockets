@@ -7,7 +7,13 @@
 
 use unetsocket::{Protocol, UnetSocket};
 
-fn main() -> unetsocket::Result<()> {
+fn main() {
+    if let Err(error) = run() {
+        support::fail(&error.to_string());
+    }
+}
+
+fn run() -> unetsocket::Result<()> {
     let args = support::arguments("tx <host> <port> <node> <text>", 4, 4);
     let (host, port, node, text) = (&args[0], support::number(&args[1]), &args[2], &args[3]);
 

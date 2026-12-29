@@ -12,13 +12,12 @@
 
 #include "support.h"
 #include <stdio.h>
-#include <stdlib.h>
 #include <unetsocket.h>
 
 int main(int argc, char **argv) {
   check_arguments(argc, 2, 2, "txsignal <host> <port> < samples.txt");
   const char *host = argv[1];
-  int port = atoi(argv[2]);
+  int port = whole_number(argv[2]);
 
   /* The signal is a FloatArray, which is complex or real. ComplexFloats() and Floats() make one
      from samples, as read_signal() in support.c does. */

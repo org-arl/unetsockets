@@ -11,7 +11,13 @@
 use unetsocket::messages::TxBasebandSignalReq;
 use unetsocket::{FloatArray, GenericMessage, Performative, Services, UnetSocket};
 
-fn main() -> unetsocket::Result<()> {
+fn main() {
+    if let Err(error) = run() {
+        support::fail(&error.to_string());
+    }
+}
+
+fn run() -> unetsocket::Result<()> {
     let args = support::arguments("txsignal <host> <port> < samples.txt", 2, 2);
     let (host, port) = (&args[0], support::number(&args[1]));
 

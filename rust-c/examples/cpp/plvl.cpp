@@ -12,7 +12,6 @@
  */
 
 #include "support.hpp"
-#include <cstdlib>
 #include <iostream>
 #include <unetsocket.hpp>
 #include <vector>
@@ -22,7 +21,9 @@ using namespace unetsocket;
 int main(int argc, char **argv) {
   checkArguments(argc, 2, 3, "plvl <host> <port> [level]");
   std::string host = argv[1];
-  int port = std::atoi(argv[2]);
+  int port = wholeNumber(argv[2]);
+  std::optional<double> level;
+  if (argc > 3) level = number(argv[3]);
 
   try {
     UnetSocket sock(host, port);
@@ -38,7 +39,7 @@ int main(int argc, char **argv) {
 
       /* A modem may not accept the exact level asked for, so set() returns the level that the
          modem reports after the change. */
-      if (argc > 3) current = phy->set("powerLevel", std::atof(argv[3]), channel);
+      if (level) current = phy->set("powerLevel", *level, channel);
       if (current)
         std::cout << phy->getName() << "[" << channel << "].powerLevel = " << *current << std::endl;
     }
@@ -47,9 +48,10 @@ int main(int argc, char **argv) {
        it transmits. It is an array, with one value for each output channel, and setting it to one
        number sets them all. */
     for (const AgentID &bb : sock.agentsForService(Services::BASEBAND)) {
-      if (argc > 3) bb.set("powerLevel", std::atof(argv[3]));
+      if (level) bb.set("powerLevel", *level);
       std::cout << bb.getName() << ".powerLevel = [";
-      std::vector<float> levels = bb.get<std::vector<float>>("powerLevel").value_or(std::vector<float>());
+      std::vector<float> levels =
+          bb.get<std::vector<float>>("powerLevel").value_or(std::vector<float>());
       for (size_t c = 0; c < levels.size(); c++) std::cout << (c == 0 ? "" : ", ") << levels[c];
       std::cout << "]" << std::endl;
     }

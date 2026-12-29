@@ -9,14 +9,13 @@
 
 #include "support.h"
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
 #include <unetsocket.h>
 
 int main(int argc, char **argv) {
   check_arguments(argc, 4, 4, "tx <host> <port> <node> <text>");
   const char *host = argv[1];
-  int port = atoi(argv[2]);
+  int port = whole_number(argv[2]);
   const char *node = argv[3];
   const char *text = argv[4];
 

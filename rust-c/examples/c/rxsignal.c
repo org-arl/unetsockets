@@ -11,14 +11,14 @@
 
 #include "support.h"
 #include <stdio.h>
-#include <stdlib.h>
 #include <unetsocket.h>
 
 int main(int argc, char **argv) {
   check_arguments(argc, 2, 3, "rxsignal <host> <port> [samples]");
   const char *host = argv[1];
-  int port = atoi(argv[2]);
-  int samples = argc > 3 ? atoi(argv[3]) : 1024;
+  int port = whole_number(argv[2]);
+  int samples = argc > 3 ? whole_number(argv[3]) : 1024;
+  if (samples < 1) fail("the number of samples must be at least 1");
 
   UnetSocket *sock = new_UnetSocket(host, port, NULL, NULL);
   if (sock == NULL) fail("cannot connect to the node");

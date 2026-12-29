@@ -11,7 +11,6 @@
  */
 
 #include "support.hpp"
-#include <cstdlib>
 #include <iostream>
 #include <unetsocket.hpp>
 
@@ -20,7 +19,7 @@ using namespace unetsocket;
 int main(int argc, char **argv) {
   checkArguments(argc, 2, 2, "txsignal <host> <port> < samples.txt");
   std::string host = argv[1];
-  int port = std::atoi(argv[2]);
+  int port = wholeNumber(argv[2]);
 
   /* The signal is a FloatArray, made from a vector of float or of std::complex<float>, as
      readSignal() in support.cpp does. */

@@ -10,7 +10,6 @@
  */
 
 #include "support.hpp"
-#include <cstdlib>
 #include <iostream>
 #include <unetsocket.hpp>
 
@@ -19,8 +18,9 @@ using namespace unetsocket;
 int main(int argc, char **argv) {
   checkArguments(argc, 2, 3, "rxsignal <host> <port> [samples]");
   std::string host = argv[1];
-  int port = std::atoi(argv[2]);
-  int samples = argc > 3 ? std::atoi(argv[3]) : 1024;
+  int port = wholeNumber(argv[2]);
+  int samples = argc > 3 ? wholeNumber(argv[3]) : 1024;
+  if (samples < 1) fail("the number of samples must be at least 1");
 
   try {
     UnetSocket sock(host, port);

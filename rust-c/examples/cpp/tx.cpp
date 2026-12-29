@@ -8,7 +8,6 @@
  */
 
 #include "support.hpp"
-#include <cstdlib>
 #include <iostream>
 #include <unetsocket.hpp>
 
@@ -17,7 +16,7 @@ using namespace unetsocket;
 int main(int argc, char **argv) {
   checkArguments(argc, 4, 4, "tx <host> <port> <node> <text>");
   std::string host = argv[1];
-  int port = std::atoi(argv[2]);
+  int port = wholeNumber(argv[2]);
   std::string node = argv[3];
   std::string text = argv[4];
 

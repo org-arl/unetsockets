@@ -29,22 +29,41 @@ static std::optional<double> numberFromText(const std::string &text) {
   return number;
 }
 
+/* The whole number that a text holds, or nothing if the text is not all a whole number. */
+static std::optional<int> wholeNumberFromText(const std::string &text) {
+  char *end = nullptr;
+  long number = std::strtol(text.c_str(), &end, 10);
+  if (text.empty() || *end != '\0') return std::nullopt;
+  return static_cast<int>(number);
+}
+
+double number(const std::string &text) {
+  std::optional<double> value = numberFromText(text);
+  if (!value) fail(text + " is not a number");
+  return *value;
+}
+
+int wholeNumber(const std::string &text) {
+  std::optional<int> value = wholeNumberFromText(text);
+  if (!value) fail(text + " is not a whole number");
+  return *value;
+}
+
 std::optional<int32_t> addressFromText(const std::string &text) {
-  std::optional<double> number = numberFromText(text);
-  if (!number) return std::nullopt;
-  return static_cast<int32_t>(*number);
+  return wholeNumberFromText(text);
 }
 
 std::pair<std::string, int32_t> agentAndIndex(const std::string &text) {
   size_t open = text.find('[');
   if (open == std::string::npos) return {text, NO_INDEX};
-  return {text.substr(0, open), std::atoi(text.c_str() + open + 1)};
+  size_t close = text.find(']', open);
+  return {text.substr(0, open), wholeNumber(text.substr(open + 1, close - open - 1))};
 }
 
 bool setFromText(const AgentID &agent, const std::string &name, int32_t index,
                  const std::string &text) {
-  if (std::optional<double> number = numberFromText(text))
-    return agent.set(name, *number, index).has_value();
+  if (std::optional<double> value = numberFromText(text))
+    return agent.set(name, *value, index).has_value();
   if (text == "true" || text == "false") return agent.set(name, text == "true", index).has_value();
   return agent.set(name, text, index).has_value();
 }
@@ -76,6 +95,7 @@ FloatArray readSignal() {
 }
 
 void printSignal(const FloatArray &signal) {
+  std::cout.precision(9);
   if (signal.isComplex()) {
     for (const std::complex<float> &sample : signal.complex())
       std::cout << sample.real() << " " << sample.imag() << "\n";

@@ -19,6 +19,12 @@ void checkArguments(int argc, int least, int most, const std::string &usage);
 /* Prints a message and ends the program. */
 [[noreturn]] void fail(const std::string &message);
 
+/* The number that a text holds, such as -6 or 0.5. Ends the program if the text is not a number. */
+double number(const std::string &text);
+
+/* The whole number that a text holds, such as a port. Ends the program if the text is not one. */
+int wholeNumber(const std::string &text);
+
 /* The address that a text holds, such as 31, or nothing if the text is not a number. */
 std::optional<int32_t> addressFromText(const std::string &text);
 

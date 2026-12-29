@@ -13,13 +13,14 @@
 
 #include "support.h"
 #include <stdio.h>
-#include <stdlib.h>
 #include <unetsocket.h>
 
 int main(int argc, char **argv) {
   check_arguments(argc, 2, 3, "plvl <host> <port> [level]");
   const char *host = argv[1];
-  int port = atoi(argv[2]);
+  int port = whole_number(argv[2]);
+  bool change = argc > 3;
+  double level = change ? number(argv[3]) : 0;
 
   UnetSocket *sock = new_UnetSocket(host, port, NULL, NULL);
   if (sock == NULL) fail("cannot connect to the node");
@@ -35,10 +36,7 @@ int main(int argc, char **argv) {
 
     /* A modem may not accept the exact level asked for, so the setter also gives the level that
        the modem reports after the change. */
-    if (argc > 3) {
-      double level = atof(argv[3]);
-      AgentID_setIndexedDouble(phy, "powerLevel", channel, level, &current, NULL);
-    }
+    if (change) AgentID_setIndexedDouble(phy, "powerLevel", channel, level, &current, NULL);
     printf("%s[%d].powerLevel = %g\n", AgentID_getName(phy), channel, current);
   }
 
@@ -48,7 +46,7 @@ int main(int argc, char **argv) {
   size_t agents = 0;
   AgentID **bb = UnetSocket_agentsForService(sock, Services_BASEBAND, &agents, NULL);
   for (size_t i = 0; i < agents; i++) {
-    if (argc > 3) AgentID_setDouble(bb[i], "powerLevel", atof(argv[3]), NULL, NULL);
+    if (change) AgentID_setDouble(bb[i], "powerLevel", level, NULL, NULL);
 
     /* A getter of an array gives its length too, and the array is released after use. */
     size_t count = 0;

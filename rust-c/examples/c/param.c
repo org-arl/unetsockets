@@ -14,13 +14,12 @@
 
 #include "support.h"
 #include <stdio.h>
-#include <stdlib.h>
 #include <unetsocket.h>
 
 int main(int argc, char **argv) {
   check_arguments(argc, 3, 5, "param <host> <port> <agent> [name [value]]");
   const char *host = argv[1];
-  int port = atoi(argv[2]);
+  int port = whole_number(argv[2]);
   char agentName[64];
   int32_t index;
   agent_and_index(argv[3], agentName, &index);
@@ -33,7 +32,10 @@ int main(int argc, char **argv) {
     /* There is one setter for each type, such as AgentID_setDouble() and AgentID_setString(),
        and AgentID_setIndexedDouble() and AgentID_setIndexedString() for an indexed parameter.
        set_from_text() in support.c calls the one that fits the text. */
-    if (!set_from_text(agent, argv[4], index, argv[5])) printf("%s was not changed\n", argv[4]);
+    if (!set_from_text(agent, argv[4], index, argv[5])) {
+      fprintf(stderr, "%s was not changed\n", argv[4]);
+      return 1;
+    }
   }
 
   /* All the parameters at once come as a map. Its keys are the names the agent reports, such as
@@ -43,6 +45,8 @@ int main(int argc, char **argv) {
   if (argc == 4) {
     for (size_t i = 0; i < Map_size(all); i++) print_value(all, Map_key(all, i));
   } else {
+    fjage_FieldType type;
+    if (!Map_getType(all, argv[4], &type)) fail("the agent has no such parameter");
     print_value(all, argv[4]);
   }
   unet_free(all);

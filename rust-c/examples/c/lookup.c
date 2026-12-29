@@ -10,13 +10,12 @@
 
 #include "support.h"
 #include <stdio.h>
-#include <stdlib.h>
 #include <unetsocket.h>
 
 int main(int argc, char **argv) {
   check_arguments(argc, 2, argc, "lookup <host> <port> [node]...");
   const char *host = argv[1];
-  int port = atoi(argv[2]);
+  int port = whole_number(argv[2]);
 
   UnetSocket *sock = new_UnetSocket(host, port, NULL, NULL);
   if (sock == NULL) fail("cannot connect to the node");

@@ -8,7 +8,13 @@
 
 use unetsocket::{Services, UnetSocket};
 
-fn main() -> unetsocket::Result<()> {
+fn main() {
+    if let Err(error) = run() {
+        support::fail(&error.to_string());
+    }
+}
+
+fn run() -> unetsocket::Result<()> {
     let args = support::arguments("lookup <host> <port> [node]...", 2, usize::MAX);
     let (host, port, nodes) = (&args[0], support::number(&args[1]), &args[2..]);
 

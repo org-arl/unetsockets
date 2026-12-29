@@ -13,7 +13,6 @@
  */
 
 #include "support.hpp"
-#include <cstdlib>
 #include <iostream>
 #include <unetsocket.hpp>
 
@@ -22,7 +21,7 @@ using namespace unetsocket;
 int main(int argc, char **argv) {
   checkArguments(argc, 3, 5, "param <host> <port> <agent> [name [value]]");
   std::string host = argv[1];
-  int port = std::atoi(argv[2]);
+  int port = wholeNumber(argv[2]);
   auto [agentName, index] = agentAndIndex(argv[3]);
 
   try {
@@ -34,7 +33,7 @@ int main(int argc, char **argv) {
          agent.set("powerLevel", -10.0, 1). setFromText() in support.cpp calls it with the type
          that fits the text. */
       if (!setFromText(agent, argv[4], index, argv[5]))
-        std::cout << argv[4] << " was not changed" << std::endl;
+        fail(std::string(argv[4]) + " was not changed");
     }
 
     /* All the parameters at once come as a map. Its keys are the names the agent reports, such as
@@ -43,6 +42,7 @@ int main(int argc, char **argv) {
     if (argc == 4) {
       for (const std::string &name : all.keys()) printValue(all, name);
     } else {
+      if (!all.contains(argv[4])) fail("the agent has no such parameter");
       printValue(all, argv[4]);
     }
   } catch (const Error &e) {
