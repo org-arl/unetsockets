@@ -361,6 +361,16 @@ static void sends_through_its_own_node(void) {
   expect_datagram(b, addressA, "own node");
 }
 
+static void waits_for_a_frame_that_the_modem_transmits(void) {
+  CHECK(UnetSocket_bind(b, Protocol_USER));
+  AgentID *phy = UnetSocket_agentForService(a, Services_PHYSICAL, &err);
+  UnetSocket_setServiceProvider(a, phy);
+  unet_free(phy);
+  UnetSocket_setSendMode(a, UnetSocket_BLOCKING);
+  CHECK(send_text(a, "frame", addressB, Protocol_USER));
+  expect_datagram(b, addressA, "frame");
+}
+
 static void delivers_reliably(void) {
   CHECK(UnetSocket_bind(b, Protocol_USER));
   UnetSocket_setReliability(a, SomeBool(true));
@@ -509,6 +519,7 @@ int main(void) {
   RUN(cancels_a_receive);
   RUN(sends_in_each_mode);
   RUN(sends_through_its_own_node);
+  RUN(waits_for_a_frame_that_the_modem_transmits);
   RUN(delivers_reliably);
   RUN(sends_a_remote_message);
   RUN(reads_and_sets_parameters);

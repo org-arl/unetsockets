@@ -303,7 +303,11 @@ macro_rules! text_attribute {
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $setter(sock: *mut CSocket, value: *const c_char) {
             quiet((), || {
-                unsafe { socket(sock) }.map(|s| s.$set(unsafe { text(value) }))
+                let given = unsafe { text(value) };
+                if given.is_none() && !value.is_null() {
+                    return Some(());
+                }
+                unsafe { socket(sock) }.map(|s| s.$set(given))
             })
         }
 

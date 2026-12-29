@@ -302,6 +302,14 @@ static void sendsThroughItsOwnNode(Nodes &n) {
   expectDatagram(n.b, n.addressA, "own node");
 }
 
+static void waitsForAFrameThatTheModemTransmits(Nodes &n) {
+  CHECK(n.b.bind(Protocol::USER));
+  n.a.setServiceProvider(n.a.agentForService(Services::PHYSICAL));
+  n.a.setSendMode(UnetSocket::BLOCKING);
+  CHECK(n.a.send("frame", n.addressB, Protocol::USER));
+  expectDatagram(n.b, n.addressA, "frame");
+}
+
 static void deliversReliably(Nodes &n) {
   CHECK(n.b.bind(Protocol::USER));
   n.a.setReliability(true);
@@ -420,6 +428,7 @@ int main() {
   RUN(cancelsAReceive);
   RUN(sendsInEachMode);
   RUN(sendsThroughItsOwnNode);
+  RUN(waitsForAFrameThatTheModemTransmits);
   RUN(deliversReliably);
   RUN(sendsARemoteMessage);
   RUN(readsAndSetsParameters);

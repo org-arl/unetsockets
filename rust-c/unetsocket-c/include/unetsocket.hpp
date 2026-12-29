@@ -319,7 +319,8 @@ public:
     return fjage::native::takeMessage<DatagramNtf>(ntf);
   }
 
-  /* Makes a receive() that is waiting return at once. Does nothing if none is waiting. */
+  /* Makes a receive() that is waiting return at once. Does nothing if none is waiting. The
+   * cancel travels through the node, so it has no effect while the connection is down. */
   void cancel() { UnetSocket_cancel(sock_); }
 
   /* The gateway that the socket uses. It is valid as long as the socket is, and closing it closes

@@ -320,6 +320,16 @@ fn sends_through_its_own_node() {
 }
 
 #[test]
+fn waits_for_a_frame_that_the_modem_transmits() {
+    let Some(n) = nodes() else { return };
+    assert!(n.b.bind(Protocol::USER));
+    n.a.set_service_provider(n.a.agent_for_service(Services::PHYSICAL).unwrap());
+    n.a.set_send_mode(SendMode::Blocking);
+    assert!(n.a.send_to(b"frame", n.address_b, Protocol::USER).unwrap());
+    expect_datagram(&n.b, n.address_a, b"frame");
+}
+
+#[test]
 fn delivers_reliably() {
     let Some(n) = nodes() else { return };
     assert!(n.b.bind(Protocol::USER));

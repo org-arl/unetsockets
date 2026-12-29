@@ -212,7 +212,8 @@ bool UnetSocket_sendTo(unet_UnetSocket *sock, const uint8_t *data, size_t length
 
 void *UnetSocket_receive_(unet_UnetSocket *sock, const fjage_MessageType *type, int *err);
 
-/* Makes a UnetSocket_receive() that is waiting return at once. Does nothing if none is waiting. */
+/* Makes a UnetSocket_receive() that is waiting return at once. Does nothing if none is waiting.
+ * The cancel travels through the node, so it has no effect while the connection is down. */
 void UnetSocket_cancel(unet_UnetSocket *sock);
 
 /* The gateway that the socket uses, for every function of fjage.h. Borrowed: it is valid until

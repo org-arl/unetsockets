@@ -60,6 +60,10 @@ pub struct UnetSocket {
     closed: AtomicBool,
 }
 
+fn whole_millis(time: Duration) -> u64 {
+    u64::try_from(time.as_nanos().div_ceil(1_000_000)).unwrap_or(u64::MAX)
+}
+
 fn carried(protocol: i32) -> bool {
     protocol == Protocol::DATA || (Protocol::USER..=Protocol::MAX).contains(&protocol)
 }
@@ -426,7 +430,7 @@ impl UnetSocket {
         let ntf: Option<GenericMessage> =
             self.gw.receive_reply(&req.message_id, Timeout::Blocking)?;
         Ok(ntf.is_some_and(|ntf| {
-            [DatagramDeliveryNtf::CLASS, DatagramTransmissionNtf::CLASS].contains(&ntf.class_name())
+            DatagramDeliveryNtf::accepts(ntf.class_name()) || DatagramTransmissionNtf::accepts(ntf.class_name())
         }))
     }
 
@@ -451,7 +455,7 @@ impl UnetSocket {
         loop {
             let remaining = match deadline {
                 None => Timeout::Blocking,
-                Some(deadline) => Timeout::from(deadline.saturating_duration_since(Instant::now())),
+                Some(deadline) => Timeout::from(whole_millis(deadline.saturating_duration_since(Instant::now()))),
             };
             let Some(ntf) = self.gw.receive_by_type::<DatagramNtf>(remaining)? else {
                 return Ok(None);
@@ -473,7 +477,8 @@ impl UnetSocket {
     }
 
     /// Makes a `receive()` that is waiting return at once. Does nothing if
-    /// none is waiting.
+    /// none is waiting. The cancel travels through the node, so it has no
+    /// effect while the connection to the node is down.
     pub fn cancel(&self) {
         if self.waiting.load(Ordering::SeqCst) {
             let ntf = DatagramNtf {
