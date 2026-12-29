@@ -63,7 +63,8 @@ void agent_and_index(const char *text, char *name, int32_t *index) {
   if (text[length] == '[') {
     char digits[16];
     snprintf(digits, sizeof(digits), "%s", text + length + 1);
-    digits[strcspn(digits, "]")] = '\0';
+    size_t last = strlen(digits);
+    if (last > 0 && digits[last - 1] == ']') digits[last - 1] = '\0';
     *index = whole_number(digits);
   }
 }
@@ -99,23 +100,38 @@ void print_value(const Map *map, const char *name) {
   else printf("%s = an array or a map\n", name);
 }
 
+/* Reads the numbers of one line into `numbers`, and returns how many there are, or -1 if the
+   line holds anything else or more than two numbers. */
+static int numbers_of_line(const char *line, float numbers[2]) {
+  int count = 0;
+  for (;;) {
+    char *end = NULL;
+    float value = strtof(line, &end);
+    if (end == line) break;
+    if (count == 2) return -1;
+    numbers[count++] = value;
+    line = end;
+  }
+  return line[strspn(line, " \t\r\n")] == '\0' ? count : -1;
+}
+
 FloatArray read_signal(void) {
   /* A complex signal holds the real and imaginary part of each sample in turn. */
   static float samples[2 * MAX_SAMPLES];
   size_t count = 0;
   int width = 0;
-  char line[128];
+  char line[256];
   while (fgets(line, sizeof(line), stdin) != NULL) {
-    float re = 0, im = 0;
-    char rest = '\0';
-    int numbers = sscanf(line, "%f %f %c", &re, &im, &rest);
-    if (numbers == EOF) continue;
-    if (numbers < 1 || numbers > 2) fail("each line of a signal holds one or two numbers");
-    if (width == 0) width = numbers;
-    if (numbers != width) fail("the samples of a signal are all real or all complex");
+    float numbers[2];
+    int found = numbers_of_line(line, numbers);
+    if (found == 0) continue;
+    if (found < 0 || (strchr(line, '\n') == NULL && !feof(stdin)))
+      fail("each line of a signal holds one or two numbers");
+    if (width == 0) width = found;
+    if (found != width) fail("the samples of a signal are all real or all complex");
     if (count == MAX_SAMPLES) fail("the signal is too long");
-    samples[width * count] = re;
-    if (width == 2) samples[2 * count + 1] = im;
+    samples[width * count] = numbers[0];
+    if (width == 2) samples[2 * count + 1] = numbers[1];
     count++;
   }
   return width == 2 ? ComplexFloats(samples, count) : Floats(samples, count);

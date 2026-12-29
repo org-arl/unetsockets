@@ -59,8 +59,9 @@ std::optional<int32_t> addressFromText(const std::string &text) {
 std::pair<std::string, int32_t> agentAndIndex(const std::string &text) {
   size_t open = text.find('[');
   if (open == std::string::npos) return {text, NO_INDEX};
-  size_t close = text.find(']', open);
-  return {text.substr(0, open), wholeNumber(text.substr(open + 1, close - open - 1))};
+  std::string index = text.substr(open + 1);
+  if (!index.empty() && index.back() == ']') index.pop_back();
+  return {text.substr(0, open), wholeNumber(index)};
 }
 
 bool setFromText(const AgentID &agent, const std::string &name, int32_t index,

@@ -37,7 +37,7 @@ int main(int argc, char **argv) {
     }
 
     /* All the parameters at once come as a map. Its keys are the names the agent reports, such as
-       org.arl.unet.phy.PhysicalParam.MTU. A getter on the map also accepts the short name. */
+       org.arl.unet.DatagramParam.MTU. A getter on the map also accepts the short name. */
     Map all = agent.getAll(index);
     if (argc == 4) {
       for (const std::string &name : all.keys()) printValue(all, name);

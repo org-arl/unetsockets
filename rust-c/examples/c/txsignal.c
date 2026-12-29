@@ -33,7 +33,8 @@ int main(int argc, char **argv) {
   /* A complex signal needs a carrier frequency, and a real one must have 0.
      TxBasebandSignalReq_setSignal() returns false if the signal and the frequency do not agree. */
   double fc = 0;
-  if (signal.isComplex) AgentID_getDouble(bb, "carrierFrequency", &fc, NULL);
+  if (signal.isComplex && !AgentID_getDouble(bb, "carrierFrequency", &fc, NULL))
+    fail("the node does not report its carrier frequency");
   TxBasebandSignalReq *req = new_TxBasebandSignalReq();
   if (!TxBasebandSignalReq_setSignal(req, signal, (float)fc))
     fail("the signal and the carrier frequency do not agree");
