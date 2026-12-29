@@ -32,7 +32,9 @@ A failure is reported through the last argument, `int *err`, which may be `NULL`
 | `UNET_ERR_CONNECTION_FAILED` | The node could not be reached when opening the socket |
 | `UNET_ERR_TIMEOUT` | The node did not answer a request in time |
 | `UNET_ERR_CLOSED` | The socket is closed, or was closed during the call |
+| `UNET_ERR_CONNECTION_LOST` | The connection to the node was lost during the call |
 | `UNET_ERR_PARAM_UNAVAILABLE` | The agent does not have the parameter |
+| `UNET_ERR_PROTOCOL` | An answer arrived, but not of the type expected |
 | `UNET_ERR_INVALID_ARGUMENT` | An argument is not valid |
 
 ## Ownership
