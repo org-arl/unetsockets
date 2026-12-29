@@ -55,7 +55,7 @@ int main(int argc, char **argv) {
       for (size_t c = 0; c < levels.size(); c++) std::cout << (c == 0 ? "" : ", ") << levels[c];
       std::cout << "]" << std::endl;
     }
-  } catch (const Error &e) {
+  } catch (const std::exception &e) {
     fail(e.what());
   }
   return 0;

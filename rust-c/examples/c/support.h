@@ -22,8 +22,8 @@ double number(const char *text);
 /* The whole number that a text holds, such as a port. Ends the program if the text is not one. */
 int whole_number(const char *text);
 
-/* The address that a text holds, such as 31, or -1 if the text is not a number. */
-int32_t address_from_text(const char *text);
+/* Reads the address that a text holds, such as 31. Returns false if the text is not a number. */
+bool address_from_text(const char *text, int32_t *address);
 
 /* Splits phy[1] into phy and 1. Without an index, the index is -1. `name` has room for 64
    characters. */
@@ -38,7 +38,8 @@ bool set_from_text(const AgentID *agent, const char *name, int32_t index, const 
 void print_value(const Map *map, const char *name);
 
 /* Reads a signal from standard input, one sample to a line. A line with two numbers is a complex
-   sample, and a line with one number is a real sample. The signal is valid until the next call. */
+   sample, and a line with one number is a real sample. Ends the program if a line holds anything
+   else, or if the lines are not all of one kind. The signal is valid until the next call. */
 FloatArray read_signal(void);
 
 /* Prints a signal, one sample to a line, in the form that read_signal() reads. */

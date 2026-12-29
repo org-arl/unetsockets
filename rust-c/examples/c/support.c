@@ -1,5 +1,6 @@
 #include "support.h"
 
+#include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -19,37 +20,52 @@ void fail(const char *message) {
   exit(1);
 }
 
+static void not_a_number(const char *text) {
+  fprintf(stderr, "%s is not a number\n", text);
+  exit(1);
+}
+
+/* Reads a whole number that fits an int. Returns false if the text is not one. */
+static bool whole_number_from_text(const char *text, int *value) {
+  char *end = NULL;
+  long number = strtol(text, &end, 10);
+  if (*text == '\0' || *end != '\0' || number < INT_MIN || number > INT_MAX) return false;
+  *value = (int)number;
+  return true;
+}
+
 double number(const char *text) {
   char *end = NULL;
   double value = strtod(text, &end);
-  if (*text == '\0' || *end != '\0') {
-    fprintf(stderr, "%s is not a number\n", text);
-    exit(1);
-  }
+  if (*text == '\0' || *end != '\0') not_a_number(text);
   return value;
 }
 
 int whole_number(const char *text) {
-  char *end = NULL;
-  long value = strtol(text, &end, 10);
-  if (*text == '\0' || *end != '\0') {
-    fprintf(stderr, "%s is not a whole number\n", text);
-    exit(1);
-  }
-  return (int)value;
+  int value = 0;
+  if (!whole_number_from_text(text, &value)) not_a_number(text);
+  return value;
 }
 
-int32_t address_from_text(const char *text) {
-  char *end = NULL;
-  long address = strtol(text, &end, 10);
-  return *text != '\0' && *end == '\0' ? (int32_t)address : -1;
+bool address_from_text(const char *text, int32_t *address) {
+  int value = 0;
+  if (!whole_number_from_text(text, &value)) return false;
+  *address = value;
+  return true;
 }
 
 void agent_and_index(const char *text, char *name, int32_t *index) {
-  char digits[16];
-  name[0] = '\0';
-  int parts = sscanf(text, "%63[^[][%15[^]]]", name, digits);
-  *index = parts == 2 ? whole_number(digits) : -1;
+  size_t length = strcspn(text, "[");
+  if (length > 63) length = 63;
+  memcpy(name, text, length);
+  name[length] = '\0';
+  *index = -1;
+  if (text[length] == '[') {
+    char digits[16];
+    snprintf(digits, sizeof(digits), "%s", text + length + 1);
+    digits[strcspn(digits, "]")] = '\0';
+    *index = whole_number(digits);
+  }
 }
 
 bool set_from_text(const AgentID *agent, const char *name, int32_t index, const char *text) {
@@ -87,22 +103,22 @@ FloatArray read_signal(void) {
   /* A complex signal holds the real and imaginary part of each sample in turn. */
   static float samples[2 * MAX_SAMPLES];
   size_t count = 0;
-  bool complex = false;
+  int width = 0;
   char line[128];
-  while (count < MAX_SAMPLES && fgets(line, sizeof(line), stdin) != NULL) {
+  while (fgets(line, sizeof(line), stdin) != NULL) {
     float re = 0, im = 0;
-    int numbers = sscanf(line, "%f %f", &re, &im);
-    if (numbers == 2) {
-      complex = true;
-      samples[2 * count] = re;
-      samples[2 * count + 1] = im;
-      count++;
-    } else if (numbers == 1) {
-      samples[count] = re;
-      count++;
-    }
+    char rest = '\0';
+    int numbers = sscanf(line, "%f %f %c", &re, &im, &rest);
+    if (numbers == EOF) continue;
+    if (numbers < 1 || numbers > 2) fail("each line of a signal holds one or two numbers");
+    if (width == 0) width = numbers;
+    if (numbers != width) fail("the samples of a signal are all real or all complex");
+    if (count == MAX_SAMPLES) fail("the signal is too long");
+    samples[width * count] = re;
+    if (width == 2) samples[2 * count + 1] = im;
+    count++;
   }
-  return complex ? ComplexFloats(samples, count) : Floats(samples, count);
+  return width == 2 ? ComplexFloats(samples, count) : Floats(samples, count);
 }
 
 void print_signal(FloatArray signal) {

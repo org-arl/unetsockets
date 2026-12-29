@@ -30,7 +30,9 @@ fn run() -> unetsocket::Result<()> {
         // All the parameters at once. The names are the ones the agent
         // reports, such as `org.arl.unet.phy.PhysicalParam.MTU`.
         for (name, value) in &agent.get_all_indexed(index)? {
-            println!("{name} = {}", support::text_from_value(value));
+            if !matches!(value, Value::Null) {
+                println!("{name} = {}", support::text_from_value(value));
+            }
         }
     }
 

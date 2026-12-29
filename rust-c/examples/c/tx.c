@@ -24,9 +24,11 @@ int main(int argc, char **argv) {
 
   /* UnetSocket_host() asks for the address of a node by its name, and gives -1 if the name is
      not known. */
-  int32_t address = address_from_text(node);
-  if (address < 0) address = UnetSocket_host(sock, node, NULL);
-  if (address < 0) fail("the node is not known");
+  int32_t address;
+  if (!address_from_text(node, &address)) {
+    address = UnetSocket_host(sock, node, NULL);
+    if (address < 0) fail("the node is not known");
+  }
 
   /* UnetSocket_sendTo() returns true once the node has accepted the datagram. After
      UnetSocket_setReliability(sock, SomeBool(true)), it waits until the datagram is delivered. */

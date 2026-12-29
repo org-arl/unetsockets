@@ -40,7 +40,8 @@ bool setFromText(const unetsocket::AgentID &agent, const std::string &name, int3
 void printValue(const unetsocket::Map &map, const std::string &name);
 
 /* Reads a signal from standard input, one sample to a line. A line with two numbers is a complex
-   sample, and a line with one number is a real sample. */
+   sample, and a line with one number is a real sample. Ends the program if a line holds anything
+   else, or if the lines are not all of one kind. */
 unetsocket::FloatArray readSignal();
 
 /* Prints a signal, one sample to a line, in the form that readSignal() reads. */

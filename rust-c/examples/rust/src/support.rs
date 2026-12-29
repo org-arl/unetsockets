@@ -61,22 +61,28 @@ pub fn text_from_value(value: &Value) -> String {
         Value::Int(number) => number.to_string(),
         Value::Float(number) => number.to_string(),
         Value::String(text) => text.clone(),
-        other => format!("{other:?}"),
+        _ => "an array or a map".to_string(),
     }
 }
 
 /// Reads a signal from standard input, one sample to a line. A line with two
 /// numbers is a complex sample, and a line with one number is a real sample.
+/// Ends the program if a line holds anything else, or if the lines are not
+/// all of one kind.
 pub fn read_signal() -> FloatArray {
     let mut real: Vec<f32> = Vec::new();
     let mut complex: Vec<Complex<f32>> = Vec::new();
     for line in std::io::stdin().lines() {
         let line = line.unwrap_or_else(|_| fail("standard input is not text"));
         let numbers: Vec<f32> = line.split_whitespace().map(number).collect();
-        if numbers.len() == 2 {
-            complex.push(Complex::new(numbers[0], numbers[1]));
-        } else if numbers.len() == 1 {
-            real.push(numbers[0]);
+        match numbers[..] {
+            [] => continue,
+            [re] => real.push(re),
+            [re, im] => complex.push(Complex::new(re, im)),
+            _ => fail("each line of a signal holds one or two numbers"),
+        }
+        if !real.is_empty() && !complex.is_empty() {
+            fail("the samples of a signal are all real or all complex");
         }
     }
     if complex.is_empty() {

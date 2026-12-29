@@ -25,7 +25,7 @@ fn run() -> unetsocket::Result<()> {
         Err(_) => sock.host(node)?,
     };
     let Some(address) = address else {
-        support::fail(&format!("node {node} is not known"));
+        support::fail("the node is not known");
     };
 
     // send_to() returns true once the node has accepted the datagram. After

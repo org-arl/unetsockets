@@ -35,7 +35,11 @@ int main(int argc, char **argv) {
     /* A complex signal needs a carrier frequency, and a real one must have 0. setSignal() throws
        std::invalid_argument if the signal and the frequency do not agree. */
     float fc = 0;
-    if (signal.isComplex()) fc = bb->get<float>("carrierFrequency").value_or(0);
+    if (signal.isComplex()) {
+      std::optional<float> carrier = bb->get<float>("carrierFrequency");
+      if (!carrier) fail("the node does not report its carrier frequency");
+      fc = *carrier;
+    }
     TxBasebandSignalReq req;
     setSignal(req, signal, fc);
 
@@ -43,7 +47,7 @@ int main(int argc, char **argv) {
     std::optional<Message> rsp = bb->request<Message>(req, 5000);
     if (rsp && rsp->perf == Performative::AGREE) std::cout << "transmitted" << std::endl;
     else std::cout << "not transmitted" << std::endl;
-  } catch (const Error &e) {
+  } catch (const std::exception &e) {
     fail(e.what());
   }
   return 0;

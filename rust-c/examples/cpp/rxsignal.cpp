@@ -46,7 +46,7 @@ int main(int argc, char **argv) {
     /* The signal is a FloatArray, which is complex for a baseband signal and real for a passband
        signal. complex() and real() give its samples as a vector. */
     printSignal(*ntf->signal);
-  } catch (const Error &e) {
+  } catch (const std::exception &e) {
     fail(e.what());
   }
   return 0;

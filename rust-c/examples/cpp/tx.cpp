@@ -37,7 +37,7 @@ int main(int argc, char **argv) {
     else std::cout << "not sent" << std::endl;
 
     /* The socket closes when it goes out of scope. */
-  } catch (const Error &e) {
+  } catch (const std::exception &e) {
     fail(e.what());
   }
   return 0;

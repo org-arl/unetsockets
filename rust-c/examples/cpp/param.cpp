@@ -45,7 +45,7 @@ int main(int argc, char **argv) {
       if (!all.contains(argv[4])) fail("the agent has no such parameter");
       printValue(all, argv[4]);
     }
-  } catch (const Error &e) {
+  } catch (const std::exception &e) {
     fail(e.what());
   }
   return 0;

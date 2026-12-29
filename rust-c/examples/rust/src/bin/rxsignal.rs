@@ -53,9 +53,10 @@ fn run() -> unetsocket::Result<()> {
 
     // The signal is a FloatArray, which is complex for a baseband signal and
     // real for a passband signal.
-    if let Some(signal) = &ntf.signal {
-        support::print_signal(signal);
-    }
+    let Some(signal) = &ntf.signal else {
+        support::fail("no signal arrived");
+    };
+    support::print_signal(signal);
 
     sock.close();
     Ok(())

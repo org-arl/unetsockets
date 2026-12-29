@@ -3,6 +3,7 @@
 #include <complex>
 #include <cstdlib>
 #include <iostream>
+#include <limits>
 #include <sstream>
 #include <vector>
 
@@ -34,6 +35,8 @@ static std::optional<int> wholeNumberFromText(const std::string &text) {
   char *end = nullptr;
   long number = std::strtol(text.c_str(), &end, 10);
   if (text.empty() || *end != '\0') return std::nullopt;
+  if (number < std::numeric_limits<int>::min() || number > std::numeric_limits<int>::max())
+    return std::nullopt;
   return static_cast<int>(number);
 }
 
@@ -45,7 +48,7 @@ double number(const std::string &text) {
 
 int wholeNumber(const std::string &text) {
   std::optional<int> value = wholeNumberFromText(text);
-  if (!value) fail(text + " is not a whole number");
+  if (!value) fail(text + " is not a number");
   return *value;
 }
 
@@ -84,11 +87,16 @@ FloatArray readSignal() {
   std::vector<std::complex<float>> complex;
   std::string line;
   while (std::getline(std::cin, line)) {
-    std::istringstream numbers(line);
-    float re = 0, im = 0;
-    if (!(numbers >> re)) continue;
-    if (numbers >> im) complex.emplace_back(re, im);
-    else real.push_back(re);
+    std::istringstream words(line);
+    std::vector<float> numbers;
+    std::string word;
+    while (words >> word) numbers.push_back(static_cast<float>(number(word)));
+    if (numbers.empty()) continue;
+    if (numbers.size() > 2) fail("each line of a signal holds one or two numbers");
+    if (numbers.size() == 2) complex.emplace_back(numbers[0], numbers[1]);
+    else real.push_back(numbers[0]);
+    if (!real.empty() && !complex.empty())
+      fail("the samples of a signal are all real or all complex");
   }
   if (!complex.empty()) return FloatArray(complex);
   return FloatArray(real);

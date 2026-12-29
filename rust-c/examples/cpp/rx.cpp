@@ -28,12 +28,12 @@ int main(int argc, char **argv) {
     /* By default receive() waits until a datagram arrives. After setTimeout(), it gives nothing
        when the time is up. */
     while (std::optional<DatagramNtf> ntf = sock.receive()) {
-      /* The data is a vector of bytes, or nothing if the datagram is empty. */
+      /* The data is a vector of bytes, or nothing if the node sent none. */
       std::string text;
       if (ntf->data) text.assign(ntf->data->begin(), ntf->data->end());
       std::cout << "from node " << ntf->from << ": " << text << std::endl;
     }
-  } catch (const Error &e) {
+  } catch (const std::exception &e) {
     fail(e.what());
   }
   return 0;

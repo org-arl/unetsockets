@@ -53,7 +53,7 @@ int main(int argc, char **argv) {
     /* An agent by its name. This does not check that the agent exists. */
     AgentID agent = sock.agent("phy");
     std::cout << "the agent phy has the name " << agent.getName() << std::endl;
-  } catch (const Error &e) {
+  } catch (const std::exception &e) {
     fail(e.what());
   }
   return 0;
