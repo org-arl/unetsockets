@@ -1,0 +1,11 @@
+[package]
+name = "unetsocket"
+description = "UnetSocket API to communicate over an underwater network using UnetStack"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+fjage.workspace = true
