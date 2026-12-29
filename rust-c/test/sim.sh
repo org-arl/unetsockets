@@ -24,7 +24,14 @@ stop() {
   fi
 }
 
+usage() {
+  echo "usage: sim.sh start <unet-home>"
+  echo "       sim.sh stop"
+  exit 2
+}
+
 if [ "$1" == "start" ]; then
+  [ -n "$2" ] || usage
   UNET_HOME="$(cd "$2" 2>/dev/null && pwd)"
   if [ ! -x "$UNET_HOME/bin/unet" ]; then
     echo "unet launcher not found at $2/bin/unet"
@@ -51,4 +58,7 @@ fi
 
 if [ "$1" == "stop" ]; then
   stop
+  exit 0
 fi
+
+usage
