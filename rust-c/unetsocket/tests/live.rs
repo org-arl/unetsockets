@@ -52,6 +52,14 @@ fn opens_and_closes() {
 }
 
 #[test]
+fn closes_with_its_gateway() {
+    let Some(n) = nodes() else { return };
+    n.a.gateway().close();
+    assert!(n.a.is_closed());
+    assert!(matches!(n.a.receive(), Err(Error::GatewayClosed)));
+}
+
+#[test]
 fn reports_a_node_that_cannot_be_reached() {
     if std::env::var("UNET_TEST_PORT").is_err() {
         return;
@@ -235,6 +243,30 @@ fn stops_waiting_at_the_timeout() {
 }
 
 #[test]
+fn receives_a_waiting_datagram_without_a_timeout() {
+    let Some(n) = nodes() else { return };
+    assert!(n.a.bind(Protocol::USER));
+    assert!(n.b.send_to(b"other", n.address_a, Protocol::USER + 1).unwrap());
+    assert!(n.b.send_to(b"wanted", n.address_a, Protocol::USER).unwrap());
+    thread::sleep(Duration::from_secs(8));
+    n.a.set_timeout(0);
+    let ntf = n.a.receive().unwrap().expect("no datagram was waiting");
+    assert_eq!(ntf.data.as_deref(), Some(&b"wanted"[..]));
+    assert!(n.a.receive().unwrap().is_none());
+}
+
+#[test]
+fn ignores_a_cancel_that_arrives_late() {
+    let Some(n) = nodes() else { return };
+    assert!(n.a.bind(Protocol::USER));
+    let late = DatagramNtf { protocol: -1, ..Default::default() };
+    assert!(n.a.gateway().agent_id().send(&late));
+    thread::sleep(Duration::from_millis(500));
+    assert!(n.b.send_to(b"after", n.address_a, Protocol::USER).unwrap());
+    expect_datagram(&n.a, n.address_b, b"after");
+}
+
+#[test]
 fn cancels_a_receive() {
     let Some(n) = nodes() else { return };
     let sock = Arc::new(n.a);
@@ -258,12 +290,33 @@ fn cancels_a_receive() {
 fn sends_in_each_mode() {
     let Some(n) = nodes() else { return };
     assert!(n.b.bind(Protocol::USER));
+    let mut waited = Vec::new();
+    for mode in [SendMode::NonBlocking, SendMode::SemiBlocking, SendMode::Blocking] {
+        n.a.set_send_mode(mode);
+        let start = Instant::now();
+        assert!(n.a.send_to(b"sent", n.address_b, Protocol::USER).unwrap());
+        waited.push(start.elapsed());
+        expect_datagram(&n.b, n.address_a, b"sent");
+    }
+    assert!(waited[2] >= Duration::from_millis(300));
+    assert!(waited[2] > waited[1]);
+
+    n.a.set_request_timeout(500);
+    n.a.set_service_provider(Some(n.a.agent("nobody")));
     n.a.set_send_mode(SendMode::NonBlocking);
-    assert!(n.a.send_to(b"non-blocking", n.address_b, Protocol::USER).unwrap());
-    expect_datagram(&n.b, n.address_a, b"non-blocking");
-    n.a.set_send_mode(SendMode::Blocking);
-    assert!(n.a.send_to(b"blocking", n.address_b, Protocol::USER).unwrap());
-    expect_datagram(&n.b, n.address_a, b"blocking");
+    assert!(n.a.send_to(b"unanswered", n.address_b, Protocol::USER).unwrap());
+    n.a.set_send_mode(SendMode::SemiBlocking);
+    assert!(matches!(n.a.send_to(b"unanswered", n.address_b, Protocol::USER), Err(Error::Timeout)));
+}
+
+#[test]
+fn sends_through_its_own_node() {
+    let Some(n) = nodes() else { return };
+    assert!(n.b.bind(Protocol::USER));
+    let provider = n.b.agent_for_service(Services::LINK).unwrap().unwrap();
+    n.a.set_service_provider(Some(provider));
+    assert!(n.a.send_to(b"own node", n.address_b, Protocol::USER).unwrap());
+    expect_datagram(&n.b, n.address_a, b"own node");
 }
 
 #[test]

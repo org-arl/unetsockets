@@ -86,6 +86,12 @@ static void opensAndCloses(Nodes &n) {
   CHECK(moved.getLocalAddress() == n.addressB);
 }
 
+static void closesWithItsGateway(Nodes &n) {
+  n.a.getGateway().close();
+  CHECK(n.a.isClosed());
+  CHECK_THROWS(n.a.receive(), GatewayClosedError);
+}
+
 static void reportsANodeThatCannotBeReached(Nodes &) {
   CHECK_THROWS(UnetSocket("localhost", 1), ConnectionFailedError);
   CHECK_THROWS(UnetSocket("localhost", 1), Error);
@@ -252,6 +258,17 @@ static void stopsWaitingAtTheTimeout(Nodes &n) {
   CHECK(secondsSince(start) < 3);
 }
 
+static void receivesAWaitingDatagramWithoutATimeout(Nodes &n) {
+  CHECK(n.a.bind(Protocol::USER));
+  CHECK(n.b.send("other", n.addressA, Protocol::USER + 1));
+  CHECK(n.b.send("wanted", n.addressA, Protocol::USER));
+  std::this_thread::sleep_for(std::chrono::seconds(8));
+  n.a.setTimeout(0);
+  std::optional<DatagramNtf> ntf = n.a.receive();
+  CHECK(ntf && textOf(*ntf) == "wanted");
+  CHECK(!n.a.receive());
+}
+
 static void cancelsAReceive(Nodes &n) {
   n.a.cancel();
   double waited = -1;
@@ -276,6 +293,13 @@ static void sendsInEachMode(Nodes &n) {
   n.a.setSendMode(UnetSocket::BLOCKING);
   CHECK(n.a.send("blocking", n.addressB, Protocol::USER));
   expectDatagram(n.b, n.addressA, "blocking");
+}
+
+static void sendsThroughItsOwnNode(Nodes &n) {
+  CHECK(n.b.bind(Protocol::USER));
+  n.a.setServiceProvider(n.b.agentForService(Services::LINK));
+  CHECK(n.a.send("own node", n.addressB, Protocol::USER));
+  expectDatagram(n.b, n.addressA, "own node");
 }
 
 static void deliversReliably(Nodes &n) {
@@ -380,6 +404,7 @@ int main() {
   }
   port = std::atoi(text);
   RUN(opensAndCloses);
+  RUN(closesWithItsGateway);
   RUN(reportsANodeThatCannotBeReached);
   RUN(bindsAndUnbinds);
   RUN(connectsAndDisconnects);
@@ -391,8 +416,10 @@ int main() {
   RUN(receivesOnlyTheBoundProtocol);
   RUN(receivesAnyProtocolWhenUnbound);
   RUN(stopsWaitingAtTheTimeout);
+  RUN(receivesAWaitingDatagramWithoutATimeout);
   RUN(cancelsAReceive);
   RUN(sendsInEachMode);
+  RUN(sendsThroughItsOwnNode);
   RUN(deliversReliably);
   RUN(sendsARemoteMessage);
   RUN(readsAndSetsParameters);

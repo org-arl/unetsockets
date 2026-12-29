@@ -40,6 +40,7 @@ lib: FORCE
 ifeq ($(UNAME),Darwin)
 	install_name_tool -id @rpath/$(SHARED) $(BUILD)/$(SHARED)
 endif
+	test -f "$(FJAGE_INCLUDE)/fjage.h" || { echo "headers of the fjage C gateway not found"; exit 1; }
 	cp -R "$(FJAGE_INCLUDE)"/. include/. $(BUILD)/include/
 
 FORCE:

@@ -109,6 +109,14 @@ static void opens_and_closes(void) {
   CHECK(UnetSocket_sendTo(a, (const uint8_t *)"x", 1, addressB, Protocol_USER, NULL) == false);
 }
 
+static void closes_with_its_gateway(void) {
+  Gateway_close(UnetSocket_getGateway(a));
+  CHECK(UnetSocket_isClosed(a));
+  err = UNET_OK;
+  CHECK(UnetSocket_receive(a, &err) == NULL);
+  CHECK(err == UNET_ERR_CLOSED);
+}
+
 static void reports_a_node_that_cannot_be_reached(void) {
   err = UNET_OK;
   CHECK(new_UnetSocket("localhost", 1, NULL, &err) == NULL);
@@ -297,6 +305,19 @@ static void stops_waiting_at_the_timeout(void) {
   CHECK(seconds() - start < 3);
 }
 
+static void receives_a_waiting_datagram_without_a_timeout(void) {
+  CHECK(UnetSocket_bind(a, Protocol_USER));
+  CHECK(send_text(b, "other", addressA, Protocol_USER + 1));
+  CHECK(send_text(b, "wanted", addressA, Protocol_USER));
+  struct timespec arrival = {8, 0};
+  nanosleep(&arrival, NULL);
+  UnetSocket_setTimeout(a, 0);
+  DatagramNtf *ntf = UnetSocket_receive(a, &err);
+  CHECK(ntf != NULL && carries(ntf, "wanted"));
+  unet_free(ntf);
+  CHECK(UnetSocket_receive(a, &err) == NULL);
+}
+
 static void *receive_nothing(void *sock) {
   static double waited;
   double start = seconds();
@@ -329,6 +350,15 @@ static void sends_in_each_mode(void) {
   UnetSocket_setSendMode(a, UnetSocket_BLOCKING);
   CHECK(send_text(a, "blocking", addressB, Protocol_USER));
   expect_datagram(b, addressA, "blocking");
+}
+
+static void sends_through_its_own_node(void) {
+  CHECK(UnetSocket_bind(b, Protocol_USER));
+  AgentID *provider = UnetSocket_agentForService(b, Services_LINK, &err);
+  UnetSocket_setServiceProvider(a, provider);
+  unet_free(provider);
+  CHECK(send_text(a, "own node", addressB, Protocol_USER));
+  expect_datagram(b, addressA, "own node");
 }
 
 static void delivers_reliably(void) {
@@ -463,6 +493,7 @@ int main(void) {
   }
   port = atoi(text);
   RUN(opens_and_closes);
+  RUN(closes_with_its_gateway);
   RUN(reports_a_node_that_cannot_be_reached);
   RUN(binds_and_unbinds);
   RUN(connects_and_disconnects);
@@ -474,8 +505,10 @@ int main(void) {
   RUN(receives_only_the_bound_protocol);
   RUN(receives_any_protocol_when_unbound);
   RUN(stops_waiting_at_the_timeout);
+  RUN(receives_a_waiting_datagram_without_a_timeout);
   RUN(cancels_a_receive);
   RUN(sends_in_each_mode);
+  RUN(sends_through_its_own_node);
   RUN(delivers_reliably);
   RUN(sends_a_remote_message);
   RUN(reads_and_sets_parameters);

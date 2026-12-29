@@ -8,7 +8,7 @@ use fjage::{
     AgentID, FjageError, FromValue, Gateway, GenericMessage, Message, Options, Performative,
     Result, Timeout,
 };
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI32, Ordering};
 use std::sync::{Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
@@ -56,6 +56,7 @@ pub struct UnetSocket {
     gw: Gateway,
     attributes: Mutex<Attributes>,
     waiting: AtomicBool,
+    receives: AtomicI32,
     closed: AtomicBool,
 }
 
@@ -95,6 +96,7 @@ impl UnetSocket {
                 request_timeout: REQUEST_TIMEOUT,
             }),
             waiting: AtomicBool::new(false),
+            receives: AtomicI32::new(0),
             closed: AtomicBool::new(false),
         })
     }
@@ -112,8 +114,14 @@ impl UnetSocket {
         self.gw.close();
     }
 
+    /// True once the socket or its gateway is closed, or the connection to
+    /// the node is lost for good.
     pub fn is_closed(&self) -> bool {
         self.closed.load(Ordering::SeqCst)
+            || self
+                .gw
+                .receive_if(|_: &ParameterRsp| false, Timeout::NonBlocking)
+                .is_err()
     }
 
     /// Binds the socket to a protocol number, so that it receives only
@@ -329,7 +337,7 @@ impl UnetSocket {
 
     /// Sets the agent that datagrams are sent to. `None` lets the socket choose.
     pub fn set_service_provider(&self, provider: Option<AgentID>) {
-        self.attributes().provider = provider;
+        self.attributes().provider = provider.map(|agent| self.gw.agent(agent.name()));
     }
 
     /// Sends a datagram to the destination set by `connect()`. Returns false
@@ -432,32 +440,28 @@ impl UnetSocket {
         let deadline = u64::try_from(timeout)
             .ok()
             .map(|millis| Instant::now() + Duration::from_millis(millis));
+        let call = self.receives.fetch_add(1, Ordering::SeqCst).wrapping_add(1);
         self.waiting.store(true, Ordering::SeqCst);
-        let received = self.receive_until(deadline);
+        let received = self.receive_until(deadline, call);
         self.waiting.store(false, Ordering::SeqCst);
         received
     }
 
-    fn receive_until(&self, deadline: Option<Instant>) -> Result<Option<DatagramNtf>> {
-        let mut first = true;
+    fn receive_until(&self, deadline: Option<Instant>, call: i32) -> Result<Option<DatagramNtf>> {
         loop {
             let remaining = match deadline {
                 None => Timeout::Blocking,
-                Some(deadline) => {
-                    let remaining = deadline.saturating_duration_since(Instant::now());
-                    if remaining.is_zero() && !first {
-                        return Ok(None);
-                    }
-                    Timeout::from(remaining)
-                }
+                Some(deadline) => Timeout::from(deadline.saturating_duration_since(Instant::now())),
             };
-            first = false;
             let Some(ntf) = self.gw.receive_by_type::<DatagramNtf>(remaining)? else {
                 return Ok(None);
             };
             let protocol = ntf.protocol;
             if protocol == CANCELLED && ntf.sender.as_ref() == Some(self.gw.agent_id()) {
-                return Ok(None);
+                if ntf.to == call {
+                    return Ok(None);
+                }
+                continue;
             }
             if protocol == Protocol::DATA || protocol >= Protocol::USER {
                 let bound = self.local_protocol();
@@ -474,6 +478,7 @@ impl UnetSocket {
         if self.waiting.load(Ordering::SeqCst) {
             let ntf = DatagramNtf {
                 protocol: CANCELLED,
+                to: self.receives.load(Ordering::SeqCst),
                 ..Default::default()
             };
             self.gw.agent_id().send(&ntf);
