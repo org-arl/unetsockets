@@ -33,7 +33,9 @@ A failure throws `unetsocket::Error` or one of the classes derived from it:
 | `ConnectionFailedError` | The node could not be reached when opening the socket |
 | `TimeoutError` | The node did not answer a request in time |
 | `GatewayClosedError` | The socket is closed, or was closed during the call |
+| `ConnectionLostError` | The connection to the node was lost during the call |
 | `ParameterUnavailableError` | The agent does not have the parameter |
+| `ProtocolError` | An answer arrived, but not of the type expected |
 
 An argument that is not valid throws `std::invalid_argument`.
 
