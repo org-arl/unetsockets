@@ -114,7 +114,7 @@ inline bool fromString(const char *name, Robustness &value) {
   return false;
 }
 
-enum class RouteInfoOperation { CREATE, CHANGE, DELETE };
+enum class RouteInfoOperation { CREATE, CHANGE, DELETE_ };
 
 inline const char *toString(RouteInfoOperation value) {
   switch (value) {
@@ -122,14 +122,14 @@ inline const char *toString(RouteInfoOperation value) {
     return "CREATE";
   case RouteInfoOperation::CHANGE:
     return "CHANGE";
-  case RouteInfoOperation::DELETE:
+  case RouteInfoOperation::DELETE_:
     return "DELETE";
   }
   return "";
 }
 
 inline bool fromString(const char *name, RouteInfoOperation &value) {
-  for (RouteInfoOperation known : {RouteInfoOperation::CREATE, RouteInfoOperation::CHANGE, RouteInfoOperation::DELETE}) {
+  for (RouteInfoOperation known : {RouteInfoOperation::CREATE, RouteInfoOperation::CHANGE, RouteInfoOperation::DELETE_}) {
     if (std::strcmp(name, toString(known)) == 0) {
       value = known;
       return true;

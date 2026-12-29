@@ -180,6 +180,7 @@ pub struct RxFrameNtf {
     pub ttl: f32,
     #[default(Priority::Normal)]
     pub priority: Priority,
+    #[name("type")]
     #[default(1)]
     pub type_: i32,
     pub tx_start_time: Option<i64>,
@@ -206,6 +207,7 @@ pub struct RxJanusFrameNtf {
     pub ttl: f32,
     #[default(Priority::Normal)]
     pub priority: Priority,
+    #[name("type")]
     #[default(3)]
     pub type_: i32,
     pub tx_start_time: Option<i64>,
@@ -241,6 +243,7 @@ pub struct RxSWiG1FrameNtf {
     pub ttl: f32,
     #[default(Priority::Normal)]
     pub priority: Priority,
+    #[name("type")]
     #[default(3)]
     pub type_: i32,
     pub tx_start_time: Option<i64>,
@@ -342,6 +345,7 @@ pub struct TxFrameReq {
     pub shortcircuit: bool,
     pub route: Option<String>,
     pub progress: bool,
+    #[name("type")]
     #[default(1)]
     pub type_: i32,
     pub timestamped: bool,
@@ -366,6 +370,7 @@ pub struct TxJanusFrameReq {
     pub shortcircuit: bool,
     pub route: Option<String>,
     pub progress: bool,
+    #[name("type")]
     #[default(3)]
     pub type_: i32,
     pub timestamped: bool,
@@ -401,6 +406,7 @@ pub struct TxSWiG1FrameReq {
     pub shortcircuit: bool,
     pub route: Option<String>,
     pub progress: bool,
+    #[name("type")]
     #[default(3)]
     pub type_: i32,
     pub timestamped: bool,
@@ -495,6 +501,7 @@ pub struct TxFrameNtf {
     #[default(-1)]
     pub to: i32,
     pub tx_start_time: Option<i64>,
+    #[name("type")]
     #[default(-1)]
     pub type_: i32,
     pub location: Option<Vec<f64>>,
@@ -695,6 +702,7 @@ pub struct LinkSchemeNtf {
     pub to: i32,
     pub scheme_code: Option<String>,
     pub power_level: Option<i32>,
+    #[name("type")]
     #[default(2)]
     pub type_: i32,
 }
@@ -758,6 +766,7 @@ pub struct ProbeReq {
 
 #[fjage::message("org.arl.unet.localization.BeaconReq", perf = Request)]
 pub struct BeaconReq {
+    #[name("type")]
     pub type_: i32,
     pub to: i32,
     pub tx_location: bool,
@@ -781,6 +790,7 @@ pub struct BearingNtf {
 pub struct InterrogationNtf {
     pub from: i32,
     pub to: i32,
+    #[name("type")]
     pub type_: i32,
     pub rx_start_time: i64,
     pub data: Option<Vec<u8>>,
@@ -819,6 +829,7 @@ pub struct RangeReq {
 #[fjage::message("org.arl.unet.localization.RespondReq", perf = Request)]
 pub struct RespondReq {
     pub to: i32,
+    #[name("type")]
     pub type_: i32,
     pub rx_start_time: i64,
     pub data: Option<Vec<u8>>,
@@ -1006,6 +1017,7 @@ pub struct BadFrameNtf {
     pub location: Option<Vec<f64>>,
     pub bytes: Option<Vec<u8>>,
     pub metrics: Option<Vec<f32>>,
+    #[name("type")]
     #[default(-1)]
     pub type_: i32,
     #[default(f32::NAN)]
@@ -1015,6 +1027,7 @@ pub struct BadFrameNtf {
 
 #[fjage::message("org.arl.unet.phy.FecDecodeReq", perf = Request)]
 pub struct FecDecodeReq {
+    #[name("type")]
     #[default(2)]
     pub type_: i32,
     pub rx_start_time: Option<i64>,
@@ -1031,6 +1044,7 @@ pub struct FrameToSignalReq {
     pub to: i32,
     pub from: i32,
     pub protocol: i32,
+    #[name("type")]
     #[default(1)]
     pub type_: i32,
 }
@@ -1039,6 +1053,7 @@ pub struct FrameToSignalReq {
 pub struct RxFrameStartNtf {
     pub rx_start_time: Option<i64>,
     pub rx_duration: Option<i32>,
+    #[name("type")]
     #[default(-1)]
     pub type_: i32,
     pub detector: f32,
@@ -1048,6 +1063,7 @@ pub struct RxFrameStartNtf {
 pub struct TxFrameStartNtf {
     pub tx_start_time: Option<i64>,
     pub tx_duration: Option<i32>,
+    #[name("type")]
     #[default(-1)]
     pub type_: i32,
     #[default(-1)]
