@@ -37,7 +37,14 @@ A failure is reported through the last argument, `int *err`, which may be `NULL`
 
 ## Ownership
 
-Whatever the library returns as a pointer is released by the caller with `unet_free()`: a socket, a received message, an agent ID, a text. There are two exceptions. The gateway from `UnetSocket_getGateway()` belongs to the socket. The text from `AgentID_getName()`, `Map_key()` and `Map_getString()` belongs to the agent ID or the map that it is read from, and is valid until that is released.
+Whatever the library returns as a pointer is released by the caller with `unet_free()`: a socket, a received message, an agent ID, a text. The exceptions are results that belong to something else, and are valid until that is released:
+
+- The gateway from `UnetSocket_getGateway()` belongs to the socket, and the agent ID from `Gateway_getAgentID()` belongs to the gateway.
+- The name from `AgentID_getName()` belongs to the agent ID.
+- A key, text, array or map read from a map, as with `Map_key()`, `Map_getString()` or `Map_getFloats()`, belongs to the map.
+- The class name and the fields read from a message with `Message_getClassName()` and `Message_fields()` belong to the message.
+
+`fjage.h` says so at each such function.
 
 A message made with one of the `new_...()` macros lives in the block where it is made, and is not released.
 
@@ -47,7 +54,7 @@ A message made with one of the `new_...()` macros lives in the block where it is
 
 `UnetSocket_connect(sock, to, protocol)` sets the destination that `UnetSocket_send()` uses. It returns false if the address is negative or the protocol cannot be carried. `UnetSocket_disconnect()`, `UnetSocket_isConnected()`, `UnetSocket_getRemoteAddress()` and `UnetSocket_getRemoteProtocol()` complete the set.
 
-`UnetSocket_getLocalAddress(sock, &err)` gives the address of the node that the socket is opened through. A getter of an address or a protocol returns -1 if there is none.
+`UnetSocket_getLocalAddress(sock, &err)` gives the address of the node that the socket is opened through. A getter of an address or of the local protocol returns -1 if there is none. The remote protocol is `Protocol_DATA` until `UnetSocket_connect()` sets another.
 
 ## Sending
 
@@ -83,7 +90,7 @@ if (ntf != NULL) {
 
 `UnetSocket_receive()` waits for a datagram and returns it as a `DatagramNtf`. The timeout of the socket sets how long it waits: -1, the default, waits until a datagram arrives, 0 does not wait, and any other value is a time in milliseconds. It returns `NULL` with `UNET_OK` when the time is up.
 
-`UnetSocket_cancel()`, called from another thread, makes a waiting `UnetSocket_receive()` return `NULL` at once.
+`UnetSocket_cancel()`, called from another thread, makes a waiting `UnetSocket_receive()` return `NULL` at once. The cancel travels through the node, so it has no effect while the connection to the node is down.
 
 ## Attributes
 

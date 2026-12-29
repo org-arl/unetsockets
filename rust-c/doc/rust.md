@@ -72,7 +72,7 @@ if let Some(ntf) = sock.receive()? {
 
 `receive()` waits for a datagram and returns it as a `DatagramNtf`. The timeout of the socket sets how long it waits: -1, the default, waits until a datagram arrives, 0 does not wait, and any other value is a time in milliseconds. `receive()` gives `Ok(None)` when the time is up.
 
-`cancel()`, called from another thread, makes a waiting `receive()` return `Ok(None)` at once.
+`cancel()`, called from another thread, makes a waiting `receive()` return `Ok(None)` at once. The cancel travels through the node, so it has no effect while the connection to the node is down.
 
 ## Attributes
 
@@ -127,7 +127,7 @@ for (name, value) in phy.get_all()?.into_map() {
 }
 ```
 
-`get()` converts the value to the type asked for, which can be `Value` to accept any type. `set()` returns the value that the agent reports after the change. A parameter whose value is a Java enum is read and set as text, such as `"UP"`.
+`get()` converts the value to the type asked for, which can be `Value` to accept any type. An indexed parameter has no value at an index that does not exist: asking for an `Option`, such as `Option<f64>`, then gives `None`, and asking for a plain type fails. `set()` returns the value that the agent reports after the change. A parameter whose value is a Java enum is read and set as text, such as `"UP"`.
 
 ## Messages
 

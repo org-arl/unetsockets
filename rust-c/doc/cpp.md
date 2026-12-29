@@ -43,7 +43,7 @@ An argument that is not valid throws `std::invalid_argument`.
 
 `connect(to, protocol)` sets the destination that `send()` uses. It returns false if the address is negative or the protocol cannot be carried. `disconnect()`, `isConnected()`, `getRemoteAddress()` and `getRemoteProtocol()` complete the set.
 
-`getLocalAddress()` gives the address of the node that the socket is opened through. A getter of an address or a protocol returns -1 if there is none.
+`getLocalAddress()` gives the address of the node that the socket is opened through. A getter of an address or of the local protocol returns -1 if there is none. The remote protocol is `Protocol::DATA` until `connect()` sets another.
 
 ## Sending
 
@@ -77,7 +77,7 @@ if (std::optional<DatagramNtf> ntf = sock.receive()) {
 
 `receive()` waits for a datagram and returns it as a `DatagramNtf`. The timeout of the socket sets how long it waits: -1, the default, waits until a datagram arrives, 0 does not wait, and any other value is a time in milliseconds. `receive()` gives an empty optional when the time is up.
 
-`cancel()`, called from another thread, makes a waiting `receive()` return an empty optional at once.
+`cancel()`, called from another thread, makes a waiting `receive()` return an empty optional at once. The cancel travels through the node, so it has no effect while the connection to the node is down.
 
 ## Attributes
 
