@@ -290,9 +290,18 @@ static void sendsInEachMode(Nodes &n) {
   n.a.setSendMode(UnetSocket::NON_BLOCKING);
   CHECK(n.a.send("non-blocking", n.addressB, Protocol::USER));
   expectDatagram(n.b, n.addressA, "non-blocking");
+  n.a.setSendMode(UnetSocket::SEMI_BLOCKING);
+  auto start = std::chrono::steady_clock::now();
+  CHECK(n.a.send("semi-blocking", n.addressB, Protocol::USER));
+  double accepted = secondsSince(start);
+  expectDatagram(n.b, n.addressA, "semi-blocking");
   n.a.setSendMode(UnetSocket::BLOCKING);
+  start = std::chrono::steady_clock::now();
   CHECK(n.a.send("blocking", n.addressB, Protocol::USER));
+  double transmitted = secondsSince(start);
   expectDatagram(n.b, n.addressA, "blocking");
+  CHECK(transmitted >= 0.3);
+  CHECK(transmitted > accepted);
 }
 
 static void sendsThroughItsOwnNode(Nodes &n) {

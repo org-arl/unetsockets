@@ -347,9 +347,18 @@ static void sends_in_each_mode(void) {
   UnetSocket_setSendMode(a, UnetSocket_NON_BLOCKING);
   CHECK(send_text(a, "non-blocking", addressB, Protocol_USER));
   expect_datagram(b, addressA, "non-blocking");
+  UnetSocket_setSendMode(a, UnetSocket_SEMI_BLOCKING);
+  double start = seconds();
+  CHECK(send_text(a, "semi-blocking", addressB, Protocol_USER));
+  double accepted = seconds() - start;
+  expect_datagram(b, addressA, "semi-blocking");
   UnetSocket_setSendMode(a, UnetSocket_BLOCKING);
+  start = seconds();
   CHECK(send_text(a, "blocking", addressB, Protocol_USER));
+  double transmitted = seconds() - start;
   expect_datagram(b, addressA, "blocking");
+  CHECK(transmitted >= 0.3);
+  CHECK(transmitted > accepted);
 }
 
 static void sends_through_its_own_node(void) {
