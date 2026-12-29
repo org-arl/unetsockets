@@ -33,7 +33,7 @@ pub fn fail(message: &str) -> ! {
 /// Splits `phy[1]` into `phy` and 1. Without an index, the index is -1.
 pub fn agent_and_index(text: &str) -> (&str, i32) {
     match text.split_once('[') {
-        Some((name, index)) => (name, number(index.trim_end_matches(']'))),
+        Some((name, index)) => (name, number(index.strip_suffix(']').unwrap_or(index))),
         None => (text, -1),
     }
 }

@@ -26,31 +26,30 @@ fn run() -> unetsocket::Result<()> {
     let sock = UnetSocket::new(host, port)?;
     let agent = sock.agent(agent);
 
-    if args.len() == 3 {
-        // All the parameters at once. The names are the ones the agent
-        // reports, such as `org.arl.unet.DatagramParam.MTU`.
-        for (name, value) in &agent.get_all_indexed(index)? {
-            if !matches!(value, Value::Null) {
-                println!("{name} = {}", support::text_from_value(value));
-            }
-        }
-    }
-
     if args.len() == 5 {
         // A parameter is set to a number, true or false, or text.
         let value = support::value_from_text(&args[4]);
         agent.set_indexed(&args[3], index, value)?;
     }
 
-    if args.len() >= 4 {
-        // One parameter, by its short name. Asking for a Value accepts any
-        // type.
-        let name = &args[3];
-        let value: Value = agent.get_indexed(name, index)?;
-        if matches!(value, Value::Null) {
-            support::fail("the agent has no such parameter");
+    // All the parameters at once come as a map. Its keys are the names the
+    // agent reports, such as `org.arl.unet.DatagramParam.MTU`, and get() also
+    // accepts the short name.
+    let all = agent.get_all_indexed(index)?;
+    if args.len() == 3 {
+        for (name, value) in &all {
+            if !matches!(value, Value::Null) {
+                println!("{name} = {}", support::text_from_value(value));
+            }
         }
-        println!("{name} = {}", support::text_from_value(&value));
+    } else {
+        let name = &args[3];
+        match all.get(name) {
+            Some(value) if !matches!(value, Value::Null) => {
+                println!("{name} = {}", support::text_from_value(value));
+            }
+            _ => support::fail("the agent has no such parameter"),
+        }
     }
 
     sock.close();
