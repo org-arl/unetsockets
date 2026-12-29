@@ -1,0 +1,161 @@
+# UnetSockets for Rust, C and C++
+
+A library to communicate over an underwater network through a node running [UnetStack](https://unetstack.net/), from programs written in Rust, C or C++.
+
+The library gives each language the same UnetSocket API that Java, Python, Julia and JavaScript have: open a socket through a node, send and receive datagrams, look up nodes and agents, and reach the parameters and messages of the agents of the node. It is built on the [fjåge gateway for Rust and C](https://github.com/org-arl/fjage/tree/master/gateways), and contains it, so a program needs only this one library.
+
+## Contents
+
+- `unetsocket` is the Rust crate.
+- `unetsocket-c` builds `libunetsocket` with the headers `unetsocket.h` for C and `unetsocket.hpp` for C++.
+- `examples` holds small command-line tools in each of the three languages.
+- `test` holds the scripts that run the tests against a simulated network.
+- `doc` describes the interface of each language: [Rust](doc/rust.md), [C](doc/c.md) and [C++](doc/cpp.md).
+
+## Requirements
+
+- Rust 1.85 or later, with Cargo. Building the C and C++ library needs it too.
+- For C, a C99 compiler. For C++, a C++17 compiler.
+- `make`, for the C and C++ library, tests and examples.
+
+The library is tested on macOS and Linux. Windows is not supported yet.
+
+## Rust
+
+Add the crate to `Cargo.toml`:
+
+```toml
+[dependencies]
+unetsocket = { git = "https://github.com/org-arl/unetsockets" }
+```
+
+A first program sends a datagram to node B and waits for one in return:
+
+```rust
+use unetsocket::{Protocol, UnetSocket};
+
+fn main() -> unetsocket::Result<()> {
+    let sock = UnetSocket::new("localhost", 1101)?;
+    sock.bind(Protocol::USER);
+    sock.set_timeout(10_000);
+    if let Some(address) = sock.host("B")? {
+        sock.send_to(b"hello!", address, Protocol::USER)?;
+    }
+    if let Some(ntf) = sock.receive()? {
+        println!("{:?} from node {}", ntf.data, ntf.from);
+    }
+    Ok(())
+}
+```
+
+## C and C++
+
+Build the library:
+
+```sh
+cd unetsocket-c
+make
+```
+
+This gives `build/libunetsocket.a`, the shared library `build/libunetsocket.dylib` or `build/libunetsocket.so`, and the headers in `build/include`. A program is compiled with the include folder and linked with the library:
+
+```sh
+cc -std=c99 -Ibuild/include hello.c build/libunetsocket.a -lm -o hello
+c++ -std=c++17 -Ibuild/include hello.cpp build/libunetsocket.a -lm -o hello
+```
+
+On Linux, add `-lpthread -ldl`.
+
+The same first program in C:
+
+```c
+#include <unetsocket.h>
+#include <stdio.h>
+
+int main(void) {
+  UnetSocket *sock = new_UnetSocket("localhost", 1101, NULL, NULL);
+  if (sock == NULL) return 1;
+  UnetSocket_bind(sock, Protocol_USER);
+  UnetSocket_setTimeout(sock, 10000);
+  int32_t address = UnetSocket_host(sock, "B", NULL);
+  if (address >= 0)
+    UnetSocket_sendTo(sock, (const uint8_t *)"hello!", 6, address, Protocol_USER, NULL);
+  DatagramNtf *ntf = UnetSocket_receive(sock, NULL);
+  if (ntf != NULL) printf("%zu bytes from node %d\n", ntf->data.length, ntf->from);
+  unet_free(ntf);
+  unet_free(sock);
+  return 0;
+}
+```
+
+And in C++:
+
+```cpp
+#include <unetsocket.hpp>
+#include <iostream>
+
+using namespace unetsocket;
+
+int main() {
+  try {
+    UnetSocket sock("localhost", 1101);
+    sock.bind(Protocol::USER);
+    sock.setTimeout(10000);
+    if (auto address = sock.host("B")) sock.send("hello!", *address, Protocol::USER);
+    if (auto ntf = sock.receive())
+      std::cout << ntf->data->size() << " bytes from node " << ntf->from << std::endl;
+  } catch (const Error &e) {
+    std::cerr << e.what() << std::endl;
+    return 1;
+  }
+  return 0;
+}
+```
+
+## Examples
+
+The examples are small command-line tools. Each is useful as it is, and short enough to read as a starting point for a program of your own. The same seven tools exist in Rust, C and C++, and the code that they share, such as reading the command line, is kept apart in a support file.
+
+| Tool | Purpose |
+| --- | --- |
+| `tx <host> <port> <node> <text>` | Send a text message to a node, by name or address |
+| `rx <host> <port>` | Print the text messages that a node receives |
+| `lookup <host> <port> [node]...` | Print the name and address of the node, the addresses of other nodes by name, and the agents that provide some services |
+| `param <host> <port> <agent> [name [value]]` | Read all the parameters of an agent, read one, or change one |
+| `plvl <host> <port> [level]` | Print the transmit power level of each channel of the modem and of its baseband signals, or set them all |
+| `rxsignal <host> <port> [samples]` | Record a baseband signal and print its samples |
+| `txsignal <host> <port> < samples.txt` | Transmit a signal read from standard input |
+
+Here `host` and `port` are those of a node running UnetStack, such as `localhost` and `1101` for the first node of a simulation.
+
+To build and run a Rust example:
+
+```sh
+cargo run -p unetsocket-examples --bin lookup -- localhost 1101 B
+```
+
+To build the C or C++ examples, build the library first, and then:
+
+```sh
+cd examples/c        # or examples/cpp
+make
+build/lookup localhost 1101 B
+```
+
+## Tests
+
+The tests run against a two-node simulation of UnetStack, which they start from a local copy of UnetStack. The community edition is enough.
+
+```sh
+UNET_HOME=/path/to/unet test/run.sh
+```
+
+The script starts the simulation, runs the Rust, C and C++ tests, and stops the simulation. The tests of the message classes need no simulation, and run with `cargo test -p unetsocket --test messages`.
+
+## Message classes
+
+The files `unetsocket/src/messages.rs`, `unetsocket-c/include/unetsocket/messages.h` and `unetsocket-c/include/unetsocket/messages.hpp` hold the message classes of UnetStack. They are generated from the Java classes of UnetStack and are not to be edited by hand.
+
+## License
+
+MIT, as the rest of this repository.

@@ -11,7 +11,8 @@ UnetSockets build on top of the [fjåge Gateways](https://github.com/org-arl/fja
 
 UnetSockets is available in the following languages:
 
-- [C](c/README.md)
+- [Rust, C and C++](rust-c/README.md)
+- [C](c/README.md) (older library, deprecated)
 - [JavaScript](js/README.md)
 - [Python](python/README.md)
 - [Matlab](matlab/README.md)
