@@ -124,7 +124,7 @@ This gives `target/release/unetsocket_c.lib`, and `unetsocket_c.dll` next to it.
 
 A program built with Microsoft's compiler links `unetsocket_c.lib` and the Windows libraries `kernel32`, `advapi32`, `ntdll`, `userenv`, `ws2_32`, `dbghelp`, `bcrypt` and `synchronization`. The compiler option `/Zc:preprocessor` is required: without it, the macros in the headers do not compile. To use the DLL instead, link `unetsocket_c.dll.lib` and keep `unetsocket_c.dll` next to the program.
 
-`unetsocket-c/CMakeLists.txt` does all of this, and builds the tests and the examples too. A program of your own can use it with `add_subdirectory()` and link the target `unetsocket`. A C++ program must also ask CMake for C++17:
+`unetsocket-c/CMakeLists.txt` does all of this, and builds the tests and the examples too. A program of your own can use it with `add_subdirectory()` and link the target `unetsocket`; a C++ program must also ask CMake for C++17. To build:
 
 ```sh
 cmake -S unetsocket-c -B unetsocket-c/build/cmake
