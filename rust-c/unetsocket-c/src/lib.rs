@@ -9,7 +9,7 @@ use fjage_c as _;
 use fjage::{FjageError, Result};
 use fjage_c::handles::{
     CAgentID, CGateway, COptions, CType, agent_id_from_c, agent_id_to_c, borrowed_gateway,
-    error_code, fjage_free, hand_out, message_to_c, options_from_c, text_to_c,
+    error_code, fjage_free, hand_out, message_from_c, message_to_c, options_from_c, text_to_c,
 };
 use std::ffi::{CStr, c_char, c_int, c_void};
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -387,6 +387,22 @@ pub unsafe extern "C" fn UnetSocket_sendTo(
 ) -> bool {
     guarded(err, false, || {
         unsafe { checked(sock) }?.send_to(unsafe { bytes(data, length) }, to, protocol)
+    })
+}
+
+/// # Safety
+/// `req` is `NULL` or a message struct of the header.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn UnetSocket_sendRequest_(
+    sock: *mut CSocket,
+    req: *mut c_void,
+    err: *mut c_int,
+) -> bool {
+    guarded(err, false, || {
+        let sock = unsafe { checked(sock) }?;
+        let req = unsafe { message_from_c(req) }
+            .ok_or_else(|| invalid("the request is NULL or not a message"))?;
+        sock.send_request(&req)
     })
 }
 

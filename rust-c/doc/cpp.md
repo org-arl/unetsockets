@@ -66,6 +66,18 @@ sock.send("hello again");
 
 It returns false if the datagram could not be sent: the address is negative, the socket cannot carry the protocol, no agent provides the datagram service, or the node refused the datagram or failed to deliver it. It throws `TimeoutError` if the node does not answer within the request timeout.
 
+A program that needs a field no attribute sets can build the request itself. `send()` also takes a `DatagramReq` or a child of it, such as `TxFrameReq`:
+
+```cpp
+DatagramReq req;
+req.data = std::vector<uint8_t>{'h', 'e', 'l', 'l', 'o'};
+req.to = 31;
+req.protocol = Protocol::USER;
+sock.send(req);
+```
+
+The request is sent as it is, so the attributes of the socket do not apply to it, except the send mode. Its own reliability decides whether a semi-blocking send waits for delivery. A request without a recipient goes to the service provider of the socket. It returns as the other forms do, and false if the message is not a datagram request.
+
 ## Receiving
 
 ```cpp

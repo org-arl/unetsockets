@@ -319,6 +319,32 @@ static void waitsForAFrameThatTheModemTransmits(Nodes &n) {
   expectDatagram(n.b, n.addressA, "frame");
 }
 
+static void sendsARequestThatTheCallerBuilds(Nodes &n) {
+  CHECK(n.b.bind(Protocol::USER));
+  DatagramReq datagram;
+  datagram.data = std::vector<uint8_t>{'b', 'u', 'i', 'l', 't'};
+  datagram.to = n.addressB;
+  datagram.protocol = Protocol::USER;
+  CHECK(n.a.send(datagram));
+  expectDatagram(n.b, n.addressA, "built");
+
+  TxFrameReq frame;
+  frame.data = std::vector<uint8_t>{'f', 'r', 'a', 'm', 'e'};
+  frame.to = n.addressB;
+  frame.protocol = Protocol::USER;
+  frame.recipient = n.a.agentForService(Services::PHYSICAL);
+  n.a.setServiceProvider(n.a.agent("nobody"));
+  n.a.setSendMode(UnetSocket::BLOCKING);
+  CHECK(n.a.send(frame));
+  expectDatagram(n.b, n.addressA, "frame");
+
+  DatagramReq reserved;
+  reserved.to = n.addressB;
+  reserved.protocol = Protocol::USER - 1;
+  CHECK(!n.a.send(reserved));
+  CHECK(!n.a.send(AddressResolutionReq()));
+}
+
 static void deliversReliably(Nodes &n) {
   CHECK(n.b.bind(Protocol::USER));
   n.a.setReliability(true);
@@ -438,6 +464,7 @@ int main() {
   RUN(sendsInEachMode);
   RUN(sendsThroughItsOwnNode);
   RUN(waitsForAFrameThatTheModemTransmits);
+  RUN(sendsARequestThatTheCallerBuilds);
   RUN(deliversReliably);
   RUN(sendsARemoteMessage);
   RUN(readsAndSetsParameters);

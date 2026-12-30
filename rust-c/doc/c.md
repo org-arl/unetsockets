@@ -78,6 +78,16 @@ Each returns true once the datagram has gone as far as the send mode asks:
 
 Each returns false with `UNET_OK` if the datagram could not be sent: the address is negative, the socket cannot carry the protocol, no agent provides the datagram service, or the node refused the datagram or failed to deliver it. Each fails with `UNET_ERR_TIMEOUT` if the node does not answer within the request timeout.
 
+A program that needs a field no attribute sets can build the request itself. `UnetSocket_sendRequest()` takes a `DatagramReq` or a child of it, such as a `TxFrameReq`:
+
+```c
+DatagramReq *req = new_DatagramReq(.data = Bytes((const uint8_t *)text, strlen(text)), .to = 31,
+                                   .protocol = Protocol_USER);
+UnetSocket_sendRequest(sock, req, &err);
+```
+
+The request is sent as it is, so the attributes of the socket do not apply to it, except the send mode. Its own reliability decides whether a semi-blocking send waits for delivery. A request without a recipient goes to the service provider of the socket. If the request has no message ID, it is given one. The function returns as `UnetSocket_sendTo()` does, and false if the message is not a datagram request.
+
 ## Receiving
 
 ```c

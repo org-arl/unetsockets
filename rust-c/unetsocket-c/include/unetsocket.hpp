@@ -308,6 +308,24 @@ public:
   }
 
   /*
+   * Sends a datagram request that the caller has built: a DatagramReq or a child of it, such as a
+   * TxFrameReq.
+   *
+   * The request is sent as it is, so the attributes of the socket do not apply to it, except the
+   * send mode. Its own reliability decides whether a semi-blocking send waits for delivery. A
+   * request without a recipient goes to the service provider of the socket.
+   *
+   * Returns as the other forms do, and false if the message is not a datagram request.
+   */
+  bool send(const fjage::Message &req) {
+    fjage::native::MessageStruct message(req, UnetSocket_getGateway(sock_));
+    int err = UNET_OK;
+    bool sent = UnetSocket_sendRequest_(sock_, message.get(), &err);
+    fjage::native::check(err, "send");
+    return sent;
+  }
+
+  /*
    * Receives a datagram: one of the bound protocol, or, if the socket is not bound, of any
    * protocol that a socket can carry. Waits until a datagram arrives, the timeout of the socket
    * passes, or cancel() is called, and gives an empty optional in the last two cases.

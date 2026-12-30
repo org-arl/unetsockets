@@ -60,6 +60,20 @@ Each returns `Ok(true)` once the datagram has gone as far as the send mode asks:
 
 Each returns `Ok(false)` if the datagram could not be sent: the address is negative, the socket cannot carry the protocol, no agent provides the datagram service, or the node refused the datagram or failed to deliver it. Each fails with `Error::Timeout` if the node does not answer within the request timeout.
 
+A program that needs a field no attribute sets can build the request itself. `send_request()` takes a `DatagramReq` or a child of it, such as `TxFrameReq`:
+
+```rust
+let req = DatagramReq {
+    data: Some(b"hello".to_vec()),
+    to: 31,
+    protocol: Protocol::USER,
+    ..Default::default()
+};
+sock.send_request(&req)?;
+```
+
+The request is sent as it is, so the attributes of the socket do not apply to it, except the send mode. Its own reliability decides whether a semi-blocking send waits for delivery. A request without a recipient goes to the service provider of the socket. It returns as `send_to()` does, and `Ok(false)` if the message is not a datagram request.
+
 ## Receiving
 
 ```rust

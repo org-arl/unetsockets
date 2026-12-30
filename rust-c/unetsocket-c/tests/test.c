@@ -9,11 +9,82 @@
 
 #include <unetsocket.h>
 
-#include <pthread.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+#ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#include <process.h>
+#include <windows.h>
+#else
+#include <pthread.h>
 #include <time.h>
+#endif
+
+typedef void (*Task)(void *arg);
+
+#ifdef _WIN32
+
+typedef HANDLE Thread;
+
+static double seconds(void) {
+  return (double)GetTickCount64() / 1e3;
+}
+
+static void sleep_ms(long millis) {
+  Sleep((DWORD)millis);
+}
+
+static Task thread_task;
+
+static unsigned __stdcall thread_main(void *arg) {
+  thread_task(arg);
+  return 0;
+}
+
+static void thread_start(Thread *thread, Task task, void *arg) {
+  thread_task = task;
+  *thread = (HANDLE)_beginthreadex(NULL, 0, thread_main, arg, 0, NULL);
+}
+
+static void thread_join(Thread *thread) {
+  WaitForSingleObject(*thread, INFINITE);
+  CloseHandle(*thread);
+}
+
+#else
+
+typedef pthread_t Thread;
+
+static double seconds(void) {
+  struct timespec now;
+  clock_gettime(CLOCK_MONOTONIC, &now);
+  return (double)now.tv_sec + (double)now.tv_nsec / 1e9;
+}
+
+static void sleep_ms(long millis) {
+  struct timespec time = {millis / 1000, (millis % 1000) * 1000000};
+  nanosleep(&time, NULL);
+}
+
+static Task thread_task;
+
+static void *thread_main(void *arg) {
+  thread_task(arg);
+  return NULL;
+}
+
+static void thread_start(Thread *thread, Task task, void *arg) {
+  thread_task = task;
+  pthread_create(thread, NULL, thread_main, arg);
+}
+
+static void thread_join(Thread *thread) {
+  pthread_join(*thread, NULL);
+}
+
+#endif
 
 /* Fails to compile if the condition is false. */
 #define SAME(name, condition) typedef char name[(condition) ? 1 : -1]
@@ -58,12 +129,6 @@ static void open_sockets(void) {
 static void close_sockets(void) {
   unet_free(a);
   unet_free(b);
-}
-
-static double seconds(void) {
-  struct timespec now;
-  clock_gettime(CLOCK_MONOTONIC, &now);
-  return (double)now.tv_sec + (double)now.tv_nsec / 1e9;
 }
 
 static bool send_text(UnetSocket *sock, const char *text, int32_t to, int32_t protocol) {
@@ -309,8 +374,7 @@ static void receives_a_waiting_datagram_without_a_timeout(void) {
   CHECK(UnetSocket_bind(a, Protocol_USER));
   CHECK(send_text(b, "other", addressA, Protocol_USER + 1));
   CHECK(send_text(b, "wanted", addressA, Protocol_USER));
-  struct timespec arrival = {8, 0};
-  nanosleep(&arrival, NULL);
+  sleep_ms(8000);
   UnetSocket_setTimeout(a, 0);
   DatagramNtf *ntf = UnetSocket_receive(a, &err);
   CHECK(ntf != NULL && carries(ntf, "wanted"));
@@ -318,26 +382,24 @@ static void receives_a_waiting_datagram_without_a_timeout(void) {
   CHECK(UnetSocket_receive(a, &err) == NULL);
 }
 
-static void *receive_nothing(void *sock) {
-  static double waited;
+static double waited;
+
+static void receive_nothing(void *sock) {
   double start = seconds();
   DatagramNtf *ntf = UnetSocket_receive((UnetSocket *)sock, NULL);
   waited = ntf == NULL ? seconds() - start : -1;
   unet_free(ntf);
-  return &waited;
 }
 
 static void cancels_a_receive(void) {
   UnetSocket_cancel(a);
-  pthread_t receiver;
-  pthread_create(&receiver, NULL, receive_nothing, a);
-  struct timespec half = {0, 500000000};
-  nanosleep(&half, NULL);
+  Thread receiver;
+  thread_start(&receiver, receive_nothing, a);
+  sleep_ms(500);
   UnetSocket_cancel(a);
-  void *waited = NULL;
-  pthread_join(receiver, &waited);
-  CHECK(*(double *)waited >= 0.4);
-  CHECK(*(double *)waited < 5);
+  thread_join(&receiver);
+  CHECK(waited >= 0.4);
+  CHECK(waited < 5);
   UnetSocket_setTimeout(a, 0);
   CHECK(UnetSocket_receive(a, &err) == NULL);
 }
@@ -378,6 +440,31 @@ static void waits_for_a_frame_that_the_modem_transmits(void) {
   UnetSocket_setSendMode(a, UnetSocket_BLOCKING);
   CHECK(send_text(a, "frame", addressB, Protocol_USER));
   expect_datagram(b, addressA, "frame");
+}
+
+static void sends_a_request_that_the_caller_builds(void) {
+  CHECK(UnetSocket_bind(b, Protocol_USER));
+  DatagramReq *datagram =
+      new_DatagramReq(.data = Bytes((const uint8_t *)"built", 5), .to = addressB, .protocol = Protocol_USER);
+  CHECK(UnetSocket_sendRequest(a, datagram, &err));
+  CHECK(datagram->messageID != NULL);
+  expect_datagram(b, addressA, "built");
+
+  AgentID *phy = UnetSocket_agentForService(a, Services_PHYSICAL, &err);
+  AgentID *nobody = UnetSocket_agent(a, "nobody");
+  UnetSocket_setServiceProvider(a, nobody);
+  UnetSocket_setSendMode(a, UnetSocket_BLOCKING);
+  TxFrameReq *frame = new_TxFrameReq(.data = Bytes((const uint8_t *)"frame", 5), .to = addressB,
+                                     .protocol = Protocol_USER, .recipient = phy);
+  CHECK(UnetSocket_sendRequest(a, frame, &err));
+  expect_datagram(b, addressA, "frame");
+  unet_free(nobody);
+  unet_free(phy);
+
+  CHECK(!UnetSocket_sendRequest(a, new_DatagramReq(.to = addressB, .protocol = Protocol_USER - 1), &err));
+  CHECK(err == UNET_OK);
+  CHECK(!UnetSocket_sendRequest(a, new_AddressResolutionReq(), &err));
+  CHECK(err == UNET_OK);
 }
 
 static void delivers_reliably(void) {
@@ -529,6 +616,7 @@ int main(void) {
   RUN(sends_in_each_mode);
   RUN(sends_through_its_own_node);
   RUN(waits_for_a_frame_that_the_modem_transmits);
+  RUN(sends_a_request_that_the_caller_builds);
   RUN(delivers_reliably);
   RUN(sends_a_remote_message);
   RUN(reads_and_sets_parameters);

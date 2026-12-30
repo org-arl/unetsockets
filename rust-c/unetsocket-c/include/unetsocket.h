@@ -210,6 +210,21 @@ bool UnetSocket_send(unet_UnetSocket *sock, const uint8_t *data, size_t length, 
 bool UnetSocket_sendTo(unet_UnetSocket *sock, const uint8_t *data, size_t length, int32_t to,
                        int32_t protocol, int *err);
 
+/*
+ * UnetSocket_sendRequest(sock, req, err) sends a datagram request that the caller has built: a
+ * DatagramReq or a child of it, such as a TxFrameReq.
+ *
+ * The request is sent as it is, so the attributes of the socket do not apply to it, except the
+ * send mode. Its own reliability decides whether a semi-blocking send waits for delivery. A
+ * request without a recipient goes to the service provider of the socket. If the request has no
+ * message ID, it is given one.
+ *
+ * Returns as UnetSocket_sendTo() does, and false if the message is not a datagram request.
+ */
+bool UnetSocket_sendRequest_(unet_UnetSocket *sock, void *req, int *err);
+#define UnetSocket_sendRequest(sock, req, err)                                                     \
+  (FJAGE_QUIET_BEGIN_ UnetSocket_sendRequest_((sock), &(req)->_hdr, (err)) FJAGE_QUIET_END_)
+
 void *UnetSocket_receive_(unet_UnetSocket *sock, const fjage_MessageType *type, int *err);
 
 /* Makes a UnetSocket_receive() that is waiting return at once. Does nothing if none is waiting.

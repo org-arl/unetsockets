@@ -330,6 +330,36 @@ fn waits_for_a_frame_that_the_modem_transmits() {
 }
 
 #[test]
+fn sends_a_request_that_the_caller_builds() {
+    let Some(n) = nodes() else { return };
+    assert!(n.b.bind(Protocol::USER));
+    let datagram = DatagramReq {
+        data: Some(b"built".to_vec()),
+        to: n.address_b,
+        protocol: Protocol::USER,
+        ..Default::default()
+    };
+    assert!(n.a.send_request(&datagram).unwrap());
+    expect_datagram(&n.b, n.address_a, b"built");
+
+    let mut frame = TxFrameReq {
+        data: Some(b"frame".to_vec()),
+        to: n.address_b,
+        protocol: Protocol::USER,
+        ..Default::default()
+    };
+    frame.recipient = n.a.agent_for_service(Services::PHYSICAL).unwrap();
+    n.a.set_service_provider(Some(n.a.agent("nobody")));
+    n.a.set_send_mode(SendMode::Blocking);
+    assert!(n.a.send_request(&frame).unwrap());
+    expect_datagram(&n.b, n.address_a, b"frame");
+
+    let reserved = DatagramReq { to: n.address_b, protocol: Protocol::USER - 1, ..Default::default() };
+    assert!(!n.a.send_request(&reserved).unwrap());
+    assert!(!n.a.send_request(&AddressResolutionReq::default()).unwrap());
+}
+
+#[test]
 fn delivers_reliably() {
     let Some(n) = nodes() else { return };
     assert!(n.b.bind(Protocol::USER));

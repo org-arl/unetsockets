@@ -369,10 +369,7 @@ impl UnetSocket {
         if to < 0 || !carried(protocol) {
             return Ok(false);
         }
-        let Some(provider) = self.service_provider()? else {
-            return Ok(false);
-        };
-        let (req, send_mode, reliability) = {
+        let req = {
             let a = self.attributes();
             let remote =
                 a.mime_type.is_some() || a.message_class.is_some() || a.remote_recipient.is_some() || a.mailbox.is_some();
@@ -411,8 +408,40 @@ impl UnetSocket {
             } else {
                 datagram.encode()
             };
-            (req, a.send_mode, a.reliability)
+            req
         };
+        self.send_encoded(req)
+    }
+
+    /// Sends a datagram request that the caller has built: a `DatagramReq`
+    /// or a child of it, such as `TxFrameReq`.
+    ///
+    /// The request is sent as it is, so the attributes of the socket do not
+    /// apply to it, except the send mode. Its own reliability decides whether
+    /// a semi-blocking send waits for delivery. A request without a recipient
+    /// goes to the service provider of the socket.
+    ///
+    /// Returns as `send_to()` does, and false if the message is not a
+    /// datagram request.
+    pub fn send_request(&self, req: &impl Message) -> Result<bool> {
+        self.send_encoded(req.encode())
+    }
+
+    fn send_encoded(&self, mut req: GenericMessage) -> Result<bool> {
+        let protocol = req.get_as::<i32>("protocol").unwrap_or(Protocol::DATA);
+        if !DatagramReq::accepts(req.class_name()) || !carried(protocol) {
+            return Ok(false);
+        }
+        let provider = match &req.recipient {
+            Some(recipient) => self.gw.agent(recipient.name()),
+            None => match self.service_provider()? {
+                Some(provider) => provider,
+                None => return Ok(false),
+            },
+        };
+        req.recipient = Some(provider.clone());
+        let send_mode = self.send_mode();
+        let reliability = req.get_as::<bool>("reliability");
         if send_mode == SendMode::NonBlocking {
             return if provider.send(&req) {
                 Ok(true)
