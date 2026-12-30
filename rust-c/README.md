@@ -66,25 +66,6 @@ c++ -std=c++17 -Ibuild/include hello.cpp build/libunetsocket.a -lm -o hello
 
 On Linux, add `-lpthread -ldl`.
 
-### Windows
-
-On Windows there is no `make`. The library is built with `cargo`, in this folder:
-
-```sh
-cargo build --release -p unetsocket-c
-```
-
-This gives `target/release/unetsocket_c.lib`, and `unetsocket_c.dll` next to it. The headers are in `unetsocket-c/include`, and those of the fjåge gateway in the `fjage-c/include` folder of its sources, which `cargo metadata` locates.
-
-A program built with Microsoft's compiler links `unetsocket_c.lib` and the Windows libraries `kernel32`, `advapi32`, `ntdll`, `userenv`, `ws2_32`, `dbghelp`, `bcrypt` and `synchronization`. The compiler option `/Zc:preprocessor` is required: without it, the macros in the headers do not compile. To use the DLL instead, link `unetsocket_c.dll.lib` and keep `unetsocket_c.dll` next to the program.
-
-`unetsocket-c/CMakeLists.txt` does all of this, and builds the tests and the examples too. A program of your own can use it with `add_subdirectory()` and link the target `unetsocket`:
-
-```sh
-cmake -S unetsocket-c -B unetsocket-c/build/cmake
-cmake --build unetsocket-c/build/cmake --config Release
-```
-
 The same first program in C:
 
 ```c
@@ -131,6 +112,27 @@ int main() {
 }
 ```
 
+### Windows
+
+On Windows there is no `make`. The library is built with `cargo`, in this folder:
+
+```sh
+cargo build --release -p unetsocket-c
+```
+
+This gives `target/release/unetsocket_c.lib`, and `unetsocket_c.dll` next to it. The headers are in `unetsocket-c/include`, and those of the fjåge gateway in the `fjage-c/include` folder of its sources, which `cargo metadata` locates.
+
+A program built with Microsoft's compiler links `unetsocket_c.lib` and the Windows libraries `kernel32`, `advapi32`, `ntdll`, `userenv`, `ws2_32`, `dbghelp`, `bcrypt` and `synchronization`. The compiler option `/Zc:preprocessor` is required: without it, the macros in the headers do not compile. To use the DLL instead, link `unetsocket_c.dll.lib` and keep `unetsocket_c.dll` next to the program.
+
+`unetsocket-c/CMakeLists.txt` does all of this, and builds the tests and the examples too. A program of your own can use it with `add_subdirectory()` and link the target `unetsocket`. A C++ program must also ask CMake for C++17:
+
+```sh
+cmake -S unetsocket-c -B unetsocket-c/build/cmake
+cmake --build unetsocket-c/build/cmake --config Release
+```
+
+In our tests on Windows, opening a socket to `localhost` takes about two seconds longer than on other systems. The likely cause is that Windows tries IPv6 first and UnetStack listens on IPv4 only, in which case giving the node as `127.0.0.1` avoids the wait.
+
 ## Examples
 
 The examples are small command-line tools. Each is useful as it is, and short enough to read as a starting point for a program of your own. The same seven tools exist in Rust, C and C++, and the code that they share, such as reading the command line, is kept apart in a support file.
@@ -171,7 +173,22 @@ UNET_HOME=/path/to/unet test/run.sh
 
 The script starts the simulation, runs the Rust, C and C++ tests, and stops the simulation. It needs TCP ports 1101 and 1102 to be free. The tests of the message classes need no simulation, and run with `cargo test -p unetsocket --test messages`.
 
-On Windows, start the simulation with `bin\unet.bat test\2-node-network.groovy` from the folder of UnetStack, set `UNET_TEST_PORT` to 1101, and run `cargo test -p unetsocket` and, after the CMake build above, `ctest --test-dir unetsocket-c/build/cmake -C Release`.
+On Windows, start the simulation by hand in one command prompt, from the `test` folder. `UNET_HOME` is the folder of UnetStack, and must end with a backslash:
+
+```bat
+set UNET_HOME=C:\path\to\unet\
+%UNET_HOME%bin\unet.bat 2-node-network.groovy
+```
+
+Then run the tests in another, from this folder, after the CMake build above:
+
+```bat
+set UNET_TEST_PORT=1101
+cargo test -p unetsocket
+ctest --test-dir unetsocket-c/build/cmake -C Release
+```
+
+The workflow `rust-c.yml`, in the `.github/workflows` folder of the repository, runs the tests on Ubuntu and on Windows, against the community edition of UnetStack.
 
 ## Message classes
 
