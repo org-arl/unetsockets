@@ -4,13 +4,14 @@
 //! port of node A; node B is expected on the next port. `test/run.sh` starts
 //! the simulation and runs them.
 
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, Mutex, MutexGuard, Once};
 use std::thread;
 use std::time::{Duration, Instant};
 use unetsocket::messages::*;
 use unetsocket::*;
 
 static CHANNEL: Mutex<()> = Mutex::new(());
+static STARTED: Once = Once::new();
 
 struct Nodes {
     a: UnetSocket,
@@ -24,11 +25,31 @@ fn nodes() -> Option<Nodes> {
     let port: u16 =
         std::env::var("UNET_TEST_PORT").ok()?.parse().expect("UNET_TEST_PORT must be a port number");
     let channel = CHANNEL.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    STARTED.call_once(|| wait_for_simulation(port));
     let a = UnetSocket::new("localhost", port).unwrap();
     let b = UnetSocket::new("localhost", port + 1).unwrap();
     let address_a = a.local_address().unwrap().unwrap();
     let address_b = b.local_address().unwrap().unwrap();
     Some(Nodes { a, b, address_a, address_b, _channel: channel })
+}
+
+// The simulation accepts connections a little before its nodes can carry datagrams.
+fn wait_for_simulation(port: u16) {
+    for _ in 0..12 {
+        let a = UnetSocket::new("localhost", port).unwrap();
+        let b = UnetSocket::new("localhost", port + 1).unwrap();
+        b.bind(Protocol::USER);
+        b.set_timeout(5000);
+        let sent = match b.local_address() {
+            Ok(Some(address)) => a.send_to(b"ready", address, Protocol::USER).unwrap_or(false),
+            _ => false,
+        };
+        if sent && b.receive().unwrap().is_some() {
+            return;
+        }
+        thread::sleep(Duration::from_secs(1));
+    }
+    panic!("the simulation cannot carry datagrams");
 }
 
 fn expect_datagram(sock: &UnetSocket, from: i32, data: &[u8]) -> DatagramNtf {
