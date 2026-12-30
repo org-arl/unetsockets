@@ -73,6 +73,12 @@ add_dependencies(unetsocket_shared unetsocket_build)
 target_include_directories(unetsocket_shared INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/include ${FJAGE_INCLUDE})
 target_link_libraries(unetsocket_shared INTERFACE ${SHARED_LIB})
 
+# Without this option, Microsoft's compiler does not compile the macros in the headers.
+if(MSVC)
+  target_compile_options(unetsocket INTERFACE /Zc:preprocessor)
+  target_compile_options(unetsocket_shared INTERFACE /Zc:preprocessor)
+endif()
+
 # What the tests and the examples are compiled with.
 function(unetsocket_program name)
   set_target_properties(${name} PROPERTIES

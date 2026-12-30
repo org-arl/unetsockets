@@ -7,6 +7,9 @@ on:
   pull_request:
     paths: ['rust-c/**', '.github/workflows/rust-c.yml']
 
+permissions:
+  contents: read
+
 env:
   UNET_URL: https://unetstack.net/downloads/unet-community-7.0.0.tgz
   UNET_TEST_PORT: 1101
@@ -60,12 +63,14 @@ jobs:
         run: |
           curl.exe -sSL -o "$env:RUNNER_TEMP\unet.tgz" $env:UNET_URL
           tar -xzf "$env:RUNNER_TEMP\unet.tgz" -C $env:RUNNER_TEMP
-      - name: Build
-        run: |
-          cargo build -p unetsocket-examples
-          cargo test -p unetsocket --no-run
-          cmake -S unetsocket-c -B unetsocket-c/build/cmake
-          cmake --build unetsocket-c/build/cmake --config Release
+      - name: Build the Rust examples
+        run: cargo build -p unetsocket-examples
+      - name: Build the Rust tests
+        run: cargo test -p unetsocket --no-run
+      - name: Configure the C and C++ build
+        run: cmake -S unetsocket-c -B unetsocket-c/build/cmake
+      - name: Build the C and C++ library, tests and examples
+        run: cmake --build unetsocket-c/build/cmake --config Release
       # The simulation ends with the step that starts it, so the tests run in the same step.
       - name: Tests
         run: |
