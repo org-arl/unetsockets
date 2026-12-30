@@ -21,13 +21,12 @@ void fail(const char *message) {
 }
 
 void check(int err) {
-  switch (err) {
-    case UNET_OK: return;
-    case UNET_ERR_TIMEOUT: fail("the node did not answer in time");
-    case UNET_ERR_CLOSED: fail("the socket is closed");
-    case UNET_ERR_CONNECTION_LOST: fail("the connection to the node was lost");
-    default: fail("the call failed");
-  }
+  if (err == UNET_OK) return;
+  if (err == UNET_ERR_TIMEOUT) fail("the node did not answer in time");
+  if (err == UNET_ERR_CLOSED) fail("the socket is closed");
+  if (err == UNET_ERR_CONNECTION_LOST) fail("the connection to the node was lost");
+  if (err == UNET_ERR_PARAM_UNAVAILABLE) fail("the agent does not have the parameter");
+  fail("the call failed");
 }
 
 static void not_a_number(const char *text) {

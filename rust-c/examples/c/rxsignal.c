@@ -24,13 +24,16 @@ int main(int argc, char **argv) {
   if (sock == NULL) fail("cannot connect to the node");
 
   /* Signals are handled by the agent that provides the baseband service. */
-  AgentID *bb = UnetSocket_agentForService(sock, Services_BASEBAND, NULL);
+  int err;
+  AgentID *bb = UnetSocket_agentForService(sock, Services_BASEBAND, &err);
+  check(err);
   if (bb == NULL) fail("the node has no baseband service");
 
   /* The agent first answers the request, and sends the signal later. A message made with
      new_...() lives in this block, and is not released. */
   RecordBasebandSignalReq *req = new_RecordBasebandSignalReq(.recLength = SomeInt(samples));
-  Message *rsp = AgentID_request(bb, Message, req, 5000, NULL);
+  Message *rsp = AgentID_request(bb, Message, req, 5000, &err);
+  check(err);
   if (rsp == NULL || rsp->perf != Performative_AGREE) fail("the node did not accept the request");
   unet_free(rsp);
 
@@ -38,7 +41,8 @@ int main(int argc, char **argv) {
      messages other than datagrams. */
   Gateway *gw = UnetSocket_getGateway(sock);
   RxBasebandSignalNtf *ntf =
-      Gateway_receiveReply(gw, RxBasebandSignalNtf, req->messageID, 10000, NULL);
+      Gateway_receiveReply(gw, RxBasebandSignalNtf, req->messageID, 10000, &err);
+  check(err);
   if (ntf == NULL) fail("no signal arrived");
   fprintf(stderr, "carrier frequency %g Hz, sampling rate %g Hz\n", ntf->fc, ntf->fs);
 

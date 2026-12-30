@@ -30,9 +30,11 @@ int main(int argc, char **argv) {
 
   /* The name of the node is a parameter of the agent that provides the node information service.
      There is one getter for each type of parameter, and this one is text. */
-  AgentID *node = UnetSocket_agentForService(sock, Services_NODE_INFO, NULL);
+  AgentID *node = UnetSocket_agentForService(sock, Services_NODE_INFO, &err);
+  check(err);
   if (node != NULL) {
-    char *name = AgentID_getString(node, "nodeName", NULL);
+    char *name = AgentID_getString(node, "nodeName", &err);
+    check(err);
     if (name != NULL) printf("this node has the name %s\n", name);
     unet_free(name);
   }
@@ -47,14 +49,16 @@ int main(int argc, char **argv) {
   }
 
   /* One agent that provides a service, or NULL if there is none. */
-  AgentID *phy = UnetSocket_agentForService(sock, Services_PHYSICAL, NULL);
+  AgentID *phy = UnetSocket_agentForService(sock, Services_PHYSICAL, &err);
+  check(err);
   if (phy != NULL) printf("the physical service is provided by %s\n", AgentID_getName(phy));
   else printf("no agent provides the physical service\n");
   unet_free(phy);
 
   /* All the agents that provide a service. One unet_free() releases the array and its agents. */
   size_t count = 0;
-  AgentID **agents = UnetSocket_agentsForService(sock, Services_DATAGRAM, &count, NULL);
+  AgentID **agents = UnetSocket_agentsForService(sock, Services_DATAGRAM, &count, &err);
+  check(err);
   for (size_t i = 0; i < count; i++)
     printf("the datagram service is provided by %s\n", AgentID_getName(agents[i]));
   unet_free(agents);

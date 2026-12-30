@@ -40,7 +40,9 @@ int main(int argc, char **argv) {
 
   /* All the parameters at once come as a map. Its keys are the names the agent reports, such as
      org.arl.unet.DatagramParam.MTU. A getter on the map also accepts the short name. */
-  Map *all = index < 0 ? AgentID_getAll(agent, NULL) : AgentID_getAllIndexed(agent, index, NULL);
+  int err;
+  Map *all = index < 0 ? AgentID_getAll(agent, &err) : AgentID_getAllIndexed(agent, index, &err);
+  check(err);
   if (all == NULL) fail("the agent did not answer");
   if (argc == 4) {
     for (size_t i = 0; i < Map_size(all); i++) print_value(all, Map_key(all, i));

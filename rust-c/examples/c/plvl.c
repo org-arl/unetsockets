@@ -24,21 +24,27 @@ int main(int argc, char **argv) {
 
   UnetSocket *sock = new_UnetSocket(host, port, NULL, NULL);
   if (sock == NULL) fail("cannot connect to the node");
-  AgentID *phy = UnetSocket_agentForService(sock, Services_PHYSICAL, NULL);
+
+  /* A call that fails stores the reason in its last argument, which check() in support.c
+     reports. */
+  int err;
+  AgentID *phy = UnetSocket_agentForService(sock, Services_PHYSICAL, &err);
+  check(err);
   if (phy == NULL) fail("the node has no physical service");
 
   /* The power level is an indexed parameter, with one value for each channel of the modem: 1 is
      the control channel and 2 the data channel. The getter returns false past the last channel,
-     where the parameter has no value. A call that fails also returns false, and stores the
-     reason in its last argument. */
-  int err;
+     where the parameter has no value. */
   double current = 0;
   for (int32_t channel = 1; AgentID_getIndexedDouble(phy, "powerLevel", channel, &current, &err);
        channel++) {
 
     /* A modem may not accept the exact level asked for, so the setter also gives the level that
        the modem reports after the change. */
-    if (change) AgentID_setIndexedDouble(phy, "powerLevel", channel, level, &current, NULL);
+    if (change) {
+      AgentID_setIndexedDouble(phy, "powerLevel", channel, level, &current, &err);
+      check(err);
+    }
     printf("%s[%d].powerLevel = %g\n", AgentID_getName(phy), channel, current);
   }
 
@@ -48,13 +54,18 @@ int main(int argc, char **argv) {
      it transmits. It is an array, with one value for each output channel, and setting it to one
      number sets them all. */
   size_t agents = 0;
-  AgentID **bb = UnetSocket_agentsForService(sock, Services_BASEBAND, &agents, NULL);
+  AgentID **bb = UnetSocket_agentsForService(sock, Services_BASEBAND, &agents, &err);
+  check(err);
   for (size_t i = 0; i < agents; i++) {
-    if (change) AgentID_setDouble(bb[i], "powerLevel", level, NULL, NULL);
+    if (change) {
+      AgentID_setDouble(bb[i], "powerLevel", level, NULL, &err);
+      check(err);
+    }
 
     /* A getter of an array gives its length too, and the array is released after use. */
     size_t count = 0;
-    float *levels = AgentID_getFloats(bb[i], "powerLevel", &count, NULL);
+    float *levels = AgentID_getFloats(bb[i], "powerLevel", &count, &err);
+    check(err);
     printf("%s.powerLevel = [", AgentID_getName(bb[i]));
     for (size_t c = 0; c < count; c++) printf(c == 0 ? "%g" : ", %g", levels[c]);
     printf("]\n");
