@@ -29,9 +29,11 @@ int main(int argc, char **argv) {
 
   /* The power level is an indexed parameter, with one value for each channel of the modem: 1 is
      the control channel and 2 the data channel. The getter returns false past the last channel,
-     where the parameter has no value. */
+     where the parameter has no value. A call that fails also returns false, and stores the
+     reason in its last argument. */
+  int err;
   double current = 0;
-  for (int32_t channel = 1; AgentID_getIndexedDouble(phy, "powerLevel", channel, &current, NULL);
+  for (int32_t channel = 1; AgentID_getIndexedDouble(phy, "powerLevel", channel, &current, &err);
        channel++) {
 
     /* A modem may not accept the exact level asked for, so the setter also gives the level that
@@ -39,6 +41,8 @@ int main(int argc, char **argv) {
     if (change) AgentID_setIndexedDouble(phy, "powerLevel", channel, level, &current, NULL);
     printf("%s[%d].powerLevel = %g\n", AgentID_getName(phy), channel, current);
   }
+
+  check(err);
 
   /* Each agent that provides the baseband service has a power level of its own, for the signals
      it transmits. It is an array, with one value for each output channel, and setting it to one

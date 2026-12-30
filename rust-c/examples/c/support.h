@@ -16,6 +16,9 @@ void check_arguments(int argc, int least, int most, const char *usage);
 /* Prints a message and ends the program. */
 void fail(const char *message);
 
+/* Ends the program with a message if `err`, as a library call stored it, reports a failure. */
+void check(int err);
+
 /* The number that a text holds, such as -6 or 0.5. Ends the program if the text is not a number. */
 double number(const char *text);
 

@@ -24,9 +24,12 @@ int main(int argc, char **argv) {
   UnetSocket_bind(sock, Protocol_USER);
 
   /* By default UnetSocket_receive() waits until a datagram arrives. After
-     UnetSocket_setTimeout(), it returns NULL when the time is up. */
+     UnetSocket_setTimeout(), it returns NULL when the time is up. A call that fails also returns
+     NULL, and stores the reason in its last argument. */
   for (;;) {
-    DatagramNtf *ntf = UnetSocket_receive(sock, NULL);
+    int err;
+    DatagramNtf *ntf = UnetSocket_receive(sock, &err);
+    check(err);
     if (ntf == NULL) break;
 
     /* The data is an array of bytes, with its length. */

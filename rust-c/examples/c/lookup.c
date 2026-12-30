@@ -20,8 +20,11 @@ int main(int argc, char **argv) {
   UnetSocket *sock = new_UnetSocket(host, port, NULL, NULL);
   if (sock == NULL) fail("cannot connect to the node");
 
-  /* The address of the node that the socket is connected to, or -1 if it is not known. */
-  int32_t address = UnetSocket_getLocalAddress(sock, NULL);
+  /* The address of the node that the socket is connected to, or -1 if it is not known. A call
+     that fails stores the reason in its last argument, which check() in support.c reports. */
+  int err;
+  int32_t address = UnetSocket_getLocalAddress(sock, &err);
+  check(err);
   if (address >= 0) printf("this node has address %d\n", address);
   else printf("this node has no address\n");
 
@@ -37,7 +40,8 @@ int main(int argc, char **argv) {
 
   /* The address of another node, by its name. */
   for (int i = 3; i < argc; i++) {
-    address = UnetSocket_host(sock, argv[i], NULL);
+    address = UnetSocket_host(sock, argv[i], &err);
+    check(err);
     if (address >= 0) printf("node %s has address %d\n", argv[i], address);
     else printf("node %s is not known\n", argv[i]);
   }

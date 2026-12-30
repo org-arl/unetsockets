@@ -20,6 +20,16 @@ void fail(const char *message) {
   exit(1);
 }
 
+void check(int err) {
+  switch (err) {
+    case UNET_OK: return;
+    case UNET_ERR_TIMEOUT: fail("the node did not answer in time");
+    case UNET_ERR_CLOSED: fail("the socket is closed");
+    case UNET_ERR_CONNECTION_LOST: fail("the connection to the node was lost");
+    default: fail("the call failed");
+  }
+}
+
 static void not_a_number(const char *text) {
   fprintf(stderr, "%s is not a number\n", text);
   exit(1);
