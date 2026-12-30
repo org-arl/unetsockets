@@ -63,6 +63,7 @@ jobs:
       - name: Start the simulation
         run: |
           $unet = (Get-ChildItem "$env:RUNNER_TEMP\unet-*" -Directory)[0].FullName
+          $env:UNET_HOME = "$unet\"
           Start-Process -FilePath "$unet\bin\unet.bat" -ArgumentList "2-node-network.groovy" `
             -WorkingDirectory test -RedirectStandardOutput "$env:RUNNER_TEMP\unet.txt" `
             -RedirectStandardError "$env:RUNNER_TEMP\unet-errors.txt"
