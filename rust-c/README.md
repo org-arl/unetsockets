@@ -16,9 +16,9 @@ The library gives each language the same UnetSocket API that Java, Python, Julia
 
 - Rust 1.85 or later, with Cargo. Building the C and C++ library needs it too.
 - For C, a C99 compiler. For C++, a C++17 compiler.
-- `make`, for the C and C++ library, tests and examples.
+- `make`, for the C and C++ library, tests and examples. On Windows, CMake 3.21 or later takes its place.
 
-The library is tested on macOS and Linux. Windows is not supported yet.
+The library is tested on macOS with Clang, on Linux with GCC and on Windows with Microsoft's compiler.
 
 ## Rust
 
@@ -65,6 +65,25 @@ c++ -std=c++17 -Ibuild/include hello.cpp build/libunetsocket.a -lm -o hello
 ```
 
 On Linux, add `-lpthread -ldl`.
+
+### Windows
+
+On Windows there is no `make`. The library is built with `cargo`, in this folder:
+
+```sh
+cargo build --release -p unetsocket-c
+```
+
+This gives `target/release/unetsocket_c.lib`, and `unetsocket_c.dll` next to it. The headers are in `unetsocket-c/include`, and those of the fjåge gateway in the `fjage-c/include` folder of its sources, which `cargo metadata` locates.
+
+A program built with Microsoft's compiler links `unetsocket_c.lib` and the Windows libraries `kernel32`, `advapi32`, `ntdll`, `userenv`, `ws2_32`, `dbghelp`, `bcrypt` and `synchronization`. The compiler option `/Zc:preprocessor` is required: without it, the macros in the headers do not compile. To use the DLL instead, link `unetsocket_c.dll.lib` and keep `unetsocket_c.dll` next to the program.
+
+`unetsocket-c/CMakeLists.txt` does all of this, and builds the tests and the examples too. A program of your own can use it with `add_subdirectory()` and link the target `unetsocket`:
+
+```sh
+cmake -S unetsocket-c -B unetsocket-c/build/cmake
+cmake --build unetsocket-c/build/cmake --config Release
+```
 
 The same first program in C:
 
@@ -151,6 +170,8 @@ UNET_HOME=/path/to/unet test/run.sh
 ```
 
 The script starts the simulation, runs the Rust, C and C++ tests, and stops the simulation. It needs TCP ports 1101 and 1102 to be free. The tests of the message classes need no simulation, and run with `cargo test -p unetsocket --test messages`.
+
+On Windows, start the simulation with `bin\unet.bat test\2-node-network.groovy` from the folder of UnetStack, set `UNET_TEST_PORT` to 1101, and run `cargo test -p unetsocket` and, after the CMake build above, `ctest --test-dir unetsocket-c/build/cmake -C Release`.
 
 ## Message classes
 
