@@ -6,7 +6,7 @@ DIR="$(cd "$(dirname "$0")" && pwd)"
 PIDFILE="$DIR/unet.pid"
 
 listening() {
-  nc -z localhost "$1" 2>/dev/null
+  (exec 3<>"/dev/tcp/localhost/$1") 2>/dev/null
 }
 
 stop() {

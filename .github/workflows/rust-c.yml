@@ -1,0 +1,88 @@
+name: rust-c
+
+on:
+  push:
+    branches: [master]
+    paths: ['rust-c/**', '.github/workflows/rust-c.yml']
+  pull_request:
+    paths: ['rust-c/**', '.github/workflows/rust-c.yml']
+
+env:
+  UNET_URL: https://unetstack.net/downloads/unet-community-7.0.0.tgz
+  UNET_TEST_PORT: 1101
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: rust-c
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 8
+      - name: Download UnetStack
+        run: curl -sSL "$UNET_URL" | tar -xz -C "$RUNNER_TEMP"
+      - name: Start the simulation
+        run: test/sim.sh start "$RUNNER_TEMP"/unet-*
+      - name: Rust tests
+        run: cargo test -p unetsocket
+      - name: C and C++ tests
+        run: make -C unetsocket-c test test-shared
+      - name: Examples
+        run: |
+          cargo build -p unetsocket-examples
+          make -C examples/c
+          make -C examples/cpp
+      - name: Stop the simulation
+        if: always()
+        run: test/sim.sh stop
+      - name: Simulation log
+        if: failure()
+        run: cat test/logs/stdout.txt
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: rust-c
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 8
+      - name: Download UnetStack
+        run: |
+          curl.exe -sSL -o "$env:RUNNER_TEMP\unet.tgz" $env:UNET_URL
+          tar -xzf "$env:RUNNER_TEMP\unet.tgz" -C $env:RUNNER_TEMP
+      - name: Start the simulation
+        run: |
+          $unet = (Get-ChildItem "$env:RUNNER_TEMP\unet-*" -Directory)[0].FullName
+          Start-Process -FilePath "$unet\bin\unet.bat" -ArgumentList "2-node-network.groovy" `
+            -WorkingDirectory test -RedirectStandardOutput "$env:RUNNER_TEMP\unet.txt" `
+            -RedirectStandardError "$env:RUNNER_TEMP\unet-errors.txt"
+          foreach ($attempt in 1..120) {
+            $open = (Test-NetConnection localhost -Port 1101 -WarningAction SilentlyContinue).TcpTestSucceeded -and
+                    (Test-NetConnection localhost -Port 1102 -WarningAction SilentlyContinue).TcpTestSucceeded
+            if ($open) { exit 0 }
+            Start-Sleep -Seconds 1
+          }
+          Write-Error "the simulation did not start"
+      - name: Rust tests
+        run: cargo test -p unetsocket
+      - name: Build the C and C++ library, tests and examples
+        run: |
+          cmake -S unetsocket-c -B unetsocket-c/build/cmake
+          cmake --build unetsocket-c/build/cmake --config Release
+      - name: C and C++ tests
+        run: ctest --test-dir unetsocket-c/build/cmake -C Release -V
+      - name: Rust examples
+        run: cargo build -p unetsocket-examples
+      - name: Simulation log
+        if: failure()
+        run: Get-Content "$env:RUNNER_TEMP\unet.txt", "$env:RUNNER_TEMP\unet-errors.txt"
