@@ -60,30 +60,34 @@ jobs:
         run: |
           curl.exe -sSL -o "$env:RUNNER_TEMP\unet.tgz" $env:UNET_URL
           tar -xzf "$env:RUNNER_TEMP\unet.tgz" -C $env:RUNNER_TEMP
-      - name: Start the simulation
+      - name: Build
+        run: |
+          cargo build -p unetsocket-examples
+          cargo test -p unetsocket --no-run
+          cmake -S unetsocket-c -B unetsocket-c/build/cmake
+          cmake --build unetsocket-c/build/cmake --config Release
+      # The simulation ends with the step that starts it, so the tests run in the same step.
+      - name: Tests
         run: |
           $unet = (Get-ChildItem "$env:RUNNER_TEMP\unet-*" -Directory)[0].FullName
           $env:UNET_HOME = "$unet\"
-          Start-Process -FilePath "$unet\bin\unet.bat" -ArgumentList "2-node-network.groovy" `
+          $sim = Start-Process -FilePath "$unet\bin\unet.bat" -ArgumentList "2-node-network.groovy" `
             -WorkingDirectory test -RedirectStandardOutput "$env:RUNNER_TEMP\unet.txt" `
-            -RedirectStandardError "$env:RUNNER_TEMP\unet-errors.txt"
+            -RedirectStandardError "$env:RUNNER_TEMP\unet-errors.txt" -PassThru
+          $open = $false
           foreach ($attempt in 1..120) {
             $open = (Test-NetConnection localhost -Port 1101 -WarningAction SilentlyContinue).TcpTestSucceeded -and
                     (Test-NetConnection localhost -Port 1102 -WarningAction SilentlyContinue).TcpTestSucceeded
-            if ($open) { exit 0 }
+            if ($open) { break }
             Start-Sleep -Seconds 1
           }
-          Write-Error "the simulation did not start"
-      - name: Rust tests
-        run: cargo test -p unetsocket
-      - name: Build the C and C++ library, tests and examples
-        run: |
-          cmake -S unetsocket-c -B unetsocket-c/build/cmake
-          cmake --build unetsocket-c/build/cmake --config Release
-      - name: C and C++ tests
-        run: ctest --test-dir unetsocket-c/build/cmake -C Release -V
-      - name: Rust examples
-        run: cargo build -p unetsocket-examples
+          if (-not $open) { Write-Error "the simulation did not start" }
+          cargo test -p unetsocket
+          $failed = $LASTEXITCODE
+          ctest --test-dir unetsocket-c/build/cmake -C Release -V
+          $failed = $failed -or $LASTEXITCODE
+          taskkill /T /F /PID $sim.Id
+          if ($failed) { exit 1 }
       - name: Simulation log
         if: failure()
         run: Get-Content "$env:RUNNER_TEMP\unet.txt", "$env:RUNNER_TEMP\unet-errors.txt"
