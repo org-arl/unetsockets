@@ -66,7 +66,7 @@ sock.send("hello again");
 
 It returns false if the datagram could not be sent: the address is negative, the socket cannot carry the protocol, no agent provides the datagram service, or the node refused the datagram or failed to deliver it. It throws `TimeoutError` if the node does not answer within the request timeout.
 
-A program that needs a field no attribute sets can build the request itself. `send()` also takes a `DatagramReq` or a child of it, such as `TxFrameReq`:
+A program that needs a field no attribute sets can build the request itself. `send()` also takes a `DatagramReq` or one of its child classes in the library, such as `TxFrameReq`:
 
 ```cpp
 DatagramReq req;

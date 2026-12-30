@@ -308,8 +308,8 @@ public:
   }
 
   /*
-   * Sends a datagram request that the caller has built: a DatagramReq or a child of it, such as a
-   * TxFrameReq.
+   * Sends a datagram request that the caller has built: a DatagramReq or one of its child classes
+   * in this library, such as TxFrameReq.
    *
    * The request is sent as it is, so the attributes of the socket do not apply to it, except the
    * send mode. Its own reliability decides whether a semi-blocking send waits for delivery. A

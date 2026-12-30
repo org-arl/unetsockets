@@ -414,7 +414,7 @@ impl UnetSocket {
     }
 
     /// Sends a datagram request that the caller has built: a `DatagramReq`
-    /// or a child of it, such as `TxFrameReq`.
+    /// or one of its child classes in this library, such as `TxFrameReq`.
     ///
     /// The request is sent as it is, so the attributes of the socket do not
     /// apply to it, except the send mode. Its own reliability decides whether
@@ -432,12 +432,12 @@ impl UnetSocket {
         if !DatagramReq::accepts(req.class_name()) || !carried(protocol) {
             return Ok(false);
         }
+        let Some(provider) = self.service_provider()? else {
+            return Ok(false);
+        };
         let provider = match &req.recipient {
             Some(recipient) => self.gw.agent(recipient.name()),
-            None => match self.service_provider()? {
-                Some(provider) => provider,
-                None => return Ok(false),
-            },
+            None => provider,
         };
         req.recipient = Some(provider.clone());
         let send_mode = self.send_mode();

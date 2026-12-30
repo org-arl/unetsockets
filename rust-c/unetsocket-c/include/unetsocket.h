@@ -212,7 +212,7 @@ bool UnetSocket_sendTo(unet_UnetSocket *sock, const uint8_t *data, size_t length
 
 /*
  * UnetSocket_sendRequest(sock, req, err) sends a datagram request that the caller has built: a
- * DatagramReq or a child of it, such as a TxFrameReq.
+ * DatagramReq or one of its child classes in this library, such as a TxFrameReq.
  *
  * The request is sent as it is, so the attributes of the socket do not apply to it, except the
  * send mode. Its own reliability decides whether a semi-blocking send waits for delivery. A

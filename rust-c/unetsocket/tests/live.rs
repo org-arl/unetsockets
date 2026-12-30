@@ -354,6 +354,13 @@ fn sends_a_request_that_the_caller_builds() {
     assert!(n.a.send_request(&frame).unwrap());
     expect_datagram(&n.b, n.address_a, b"frame");
 
+    let nobody = (1..).find(|address| ![n.address_a, n.address_b].contains(address)).unwrap();
+    let lost = |reliability| DatagramReq { to: nobody, protocol: Protocol::USER, reliability, ..Default::default() };
+    n.a.set_service_provider(None);
+    n.a.set_send_mode(SendMode::SemiBlocking);
+    assert!(n.a.send_request(&lost(None)).unwrap());
+    assert!(!n.a.send_request(&lost(Some(true))).unwrap());
+
     let reserved = DatagramReq { to: n.address_b, protocol: Protocol::USER - 1, ..Default::default() };
     assert!(!n.a.send_request(&reserved).unwrap());
     assert!(!n.a.send_request(&AddressResolutionReq::default()).unwrap());
