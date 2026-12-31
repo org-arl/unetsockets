@@ -25,8 +25,8 @@ mod socket;
 
 pub use constants::{Address, MimeType, Protocol, Services, Topics};
 pub use fjage::{
-    AgentID, Complex, DoubleArray, FjageError as Error, FloatArray, Gateway, GenericMessage,
-    Message, Options, Parameters, Performative, Result, Timeout, Value,
+    AgentID, Complex, DoubleArray, FjageError as Error, FloatArray, FromValue, Gateway,
+    GenericMessage, Message, Options, Parameters, Performative, Result, Timeout, Value,
 };
 pub use messages::{Priority, Robustness};
 pub use socket::{SendMode, UnetSocket};

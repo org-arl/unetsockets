@@ -26,6 +26,7 @@ void check(int err) {
   if (err == UNET_ERR_CLOSED) fail("the socket is closed");
   if (err == UNET_ERR_CONNECTION_LOST) fail("the connection to the node was lost");
   if (err == UNET_ERR_PARAM_UNAVAILABLE) fail("the agent does not have the parameter");
+  if (err == UNET_ERR_AUTH_FAILURE) fail("the node denied the call");
   fail("the call failed");
 }
 
@@ -106,6 +107,12 @@ void print_value(const Map *map, const char *name) {
   else if ((type == FJAGE_FLOAT || type == FJAGE_DOUBLE) && Map_getDouble(map, name, &number))
     printf("%s = %g\n", name, number);
   else if (type == FJAGE_STRING) printf("%s = %s\n", name, Map_getString(map, name));
+  /* A value of a Java class such as an agent or a date reads as a map, and as its text or number
+     when one is asked for. */
+  else if (type == FJAGE_MAP && Map_getString(map, name) != NULL)
+    printf("%s = %s\n", name, Map_getString(map, name));
+  else if (type == FJAGE_MAP && Map_getLong(map, name, &whole))
+    printf("%s = %lld\n", name, (long long)whole);
   else printf("%s = an array or a map\n", name);
 }
 

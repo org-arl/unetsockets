@@ -30,6 +30,7 @@ A failure is an `Err` with an `unetsocket::Error`. The ones a program is likely 
 | `Timeout` | The node did not answer a request in time |
 | `GatewayClosed` | The socket is closed, or was closed during the call |
 | `ParameterUnavailable` | The agent does not have the parameter |
+| `AuthFailure` | The node denied the call or the credentials |
 
 `unetsocket::Result<T>` is a `Result` with this error type.
 

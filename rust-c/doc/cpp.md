@@ -36,6 +36,7 @@ A failure throws `unetsocket::Error` or one of the classes derived from it:
 | `ConnectionLostError` | The connection to the node was lost during the call |
 | `ParameterUnavailableError` | The agent does not have the parameter |
 | `ProtocolError` | An answer arrived, but not of the type expected |
+| `AuthFailureError` | The node denied the call or the credentials |
 
 An argument that is not valid throws `std::invalid_argument`.
 

@@ -36,6 +36,7 @@ A failure is reported through the last argument, `int *err`, which may be `NULL`
 | `UNET_ERR_PARAM_UNAVAILABLE` | The agent does not have the parameter |
 | `UNET_ERR_PROTOCOL` | An answer arrived, but not of the type expected |
 | `UNET_ERR_INVALID_ARGUMENT` | An argument is not valid |
+| `UNET_ERR_AUTH_FAILURE` | The node denied the call or the credentials |
 
 ## Ownership
 

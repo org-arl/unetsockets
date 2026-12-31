@@ -47,6 +47,7 @@ using fjage::Performative;
 /* Every error is an Error. The classes derived from it say what went wrong. */
 using Error = fjage::FjageError;
 using TimeoutError = fjage::FjageTimeoutError;
+using fjage::AuthFailureError;
 using fjage::ConnectionFailedError;
 using fjage::ConnectionLostError;
 using fjage::GatewayClosedError;

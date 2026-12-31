@@ -3,7 +3,7 @@
 //! UnetSockets.
 
 use std::str::FromStr;
-use unetsocket::{Complex, FloatArray, Value};
+use unetsocket::{Complex, FloatArray, FromValue, Value};
 
 /// The arguments of the program, after its name. Prints the usage and ends
 /// the program if their number is not between `least` and `most`.
@@ -61,7 +61,11 @@ pub fn text_from_value(value: &Value) -> String {
         Value::Int(number) => number.to_string(),
         Value::Float(number) => number.to_string(),
         Value::String(text) => text.clone(),
-        _ => "an array or a map".to_string(),
+        // A value of a Java class such as an agent or a date reads as a map,
+        // and as its text or number when one is asked for.
+        other => String::from_value(other)
+            .or_else(|| i64::from_value(other).map(|number| number.to_string()))
+            .unwrap_or_else(|| "an array or a map".to_string()),
     }
 }
 

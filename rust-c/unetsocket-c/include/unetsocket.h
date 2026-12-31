@@ -45,6 +45,7 @@ extern "C" {
 #define UNET_ERR_PARAM_UNAVAILABLE FJAGE_ERR_PARAM_UNAVAILABLE   /* the agent does not have the parameter */
 #define UNET_ERR_PROTOCOL FJAGE_ERR_PROTOCOL                     /* an answer arrived, but not of the type expected */
 #define UNET_ERR_INVALID_ARGUMENT FJAGE_ERR_INVALID_ARGUMENT
+#define UNET_ERR_AUTH_FAILURE FJAGE_ERR_AUTH_FAILURE             /* the node denied the call or the credentials */
 
 /* ---- Constants --------------------------------------------------------- */
 
