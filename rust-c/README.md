@@ -194,6 +194,43 @@ The workflow `rust-c.yml`, in the `.github/workflows` folder of the repository, 
 
 The files `unetsocket/src/messages.rs`, `unetsocket-c/include/unetsocket/messages.h` and `unetsocket-c/include/unetsocket/messages.hpp` hold the message classes of UnetStack. They are generated from the Java classes of UnetStack and are not to be edited by hand.
 
+Two things differ from the Java classes.
+
+A field that is never null by default in Java, such as `priority`, cannot be unset here. If a node sends null for it, the message is read with the default of the field.
+
+Four fields can hold values of any type: `paramValues` of `ParamChangeNtf`, `details` of `SystemNtf`, `exception` of `AbnormalTerminationNtf` and `tasks` of `ScheduledTaskRsp`. How a program reads them depends on the language:
+
+- In Rust, each is a field of the message, as a `Value`, a list of them or a map of them.
+- In C, none is in the struct. `paramValues`, `details` and `exception` are read by name from the message.
+- In C++, `paramValues` is a member of type `fjage::Map`. `details` and `exception` are not members, and are read by name from the message.
+
+To read a field by name, receive the message without naming a class. The gateway then gives a message of any class, which holds its fields by name. The program checks its class, and reads the field with the type it expects:
+
+```c
+Message *msg;
+while ((msg = Gateway_receive(gw, 1000, &err)) != NULL) {
+  SystemNtf *ntf = Message_as(SystemNtf, msg);        /* NULL if it is not a SystemNtf */
+  if (ntf != NULL) {
+    const char *text = Message_getString(msg, "details");
+    if (text != NULL) printf("%s: %s\n", ntf->level, text);
+  }
+  unet_free(msg);
+}
+```
+
+```cpp
+while (auto msg = gw.receive(1000)) {
+  if (auto ntf = msg->as<SystemNtf>()) {              // empty if it is not a SystemNtf
+    if (auto text = msg->get<std::string>("details")) std::cout << ntf->level << ": " << *text << std::endl;
+    else if (auto map = msg->get<fjage::Map>("details")) std::cout << map->size() << " values" << std::endl;
+  }
+}
+```
+
+`details` can be a text, a number or a map, so the program asks for each type that it can handle. In C++, a message received as its own class, with `gw.receive<SystemNtf>()`, gives no access to these fields.
+
+A list of objects cannot be read in C or C++ yet. This affects `tasks`, which is a list of scheduled tasks, and the stack trace inside `exception`. Only a Rust program can read them.
+
 ## License
 
 MIT, as the rest of this repository.
