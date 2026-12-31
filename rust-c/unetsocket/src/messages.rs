@@ -801,8 +801,10 @@ pub struct InterrogationNtf {
 pub struct PeerLocationNtf {
     #[default(-1)]
     pub peer: i32,
+    #[list]
     pub peer_location: Option<Vec<f64>>,
     pub rx_start_time: Option<i64>,
+    #[list]
     pub location: Option<Vec<f64>>,
 }
 
@@ -903,6 +905,7 @@ pub struct RouteDiscoveryNtf {
     #[default(true)]
     pub reliability: bool,
     pub hops: i32,
+    #[list]
     pub route: Option<Vec<i32>>,
 }
 
@@ -1002,6 +1005,7 @@ pub struct RouteRsp {
 pub struct RouteTraceNtf {
     #[default(-1)]
     pub to: i32,
+    #[list]
     pub trace: Option<Vec<i32>>,
 }
 
@@ -1308,5 +1312,17 @@ mod tests {
         survives::<StayAwakeReq>();
         survives::<WakeFromSleepNtf>();
         survives::<SpeedTestReq>();
+    }
+
+    #[test]
+    fn every_list_field_is_sent_as_a_list() {
+        let msg = PeerLocationNtf { peer_location: Some(vec![1.0, 2.0]), ..Default::default() };
+        assert!(matches!(msg.encode().get("peerLocation"), Some(fjage::Value::List(_))));
+        let msg = PeerLocationNtf { location: Some(vec![1.0, 2.0]), ..Default::default() };
+        assert!(matches!(msg.encode().get("location"), Some(fjage::Value::List(_))));
+        let msg = RouteDiscoveryNtf { route: Some(vec![1, 2]), ..Default::default() };
+        assert!(matches!(msg.encode().get("route"), Some(fjage::Value::List(_))));
+        let msg = RouteTraceNtf { trace: Some(vec![1, 2]), ..Default::default() };
+        assert!(matches!(msg.encode().get("trace"), Some(fjage::Value::List(_))));
     }
 }

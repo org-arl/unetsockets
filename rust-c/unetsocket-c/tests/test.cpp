@@ -379,6 +379,30 @@ static void readsAndSetsParameters(Nodes &n) {
   CHECK_THROWS(phy.get<int32_t>("noSuchParameter"), ParameterUnavailableError);
 }
 
+static void carriesTheValuesOfAParameterChange(Nodes &n) {
+  UnetSocket other("localhost", port);
+  AgentID topic = other.getGateway().topic("unetsocket-test");
+  CHECK(other.getGateway().subscribe(topic));
+  ParamChangeNtf sent;
+  sent.recipient = n.a.getGateway().topic("unetsocket-test");
+  sent.paramValues.set("MTU", 31);
+  CHECK(n.a.getGateway().send(sent));
+  std::optional<ParamChangeNtf> ntf = other.getGateway().receive<ParamChangeNtf>(5000);
+  CHECK(ntf && ntf->paramValues.get<int32_t>("MTU") == 31);
+}
+
+static void carriesAListOfNumbers(Nodes &n) {
+  UnetSocket other("localhost", port);
+  CHECK(other.getGateway().subscribe(other.getGateway().topic("unetsocket-test")));
+  RouteTraceNtf sent;
+  sent.recipient = n.a.getGateway().topic("unetsocket-test");
+  const std::vector<int32_t> hops{1, 2, 3};
+  sent.trace = hops;
+  CHECK(n.a.getGateway().send(sent));
+  std::optional<RouteTraceNtf> ntf = other.getGateway().receive<RouteTraceNtf>(5000);
+  CHECK(ntf && ntf->trace == hops);
+}
+
 static void readsAndSetsAnEnumParameter(Nodes &n) {
   AgentID link = n.a.agent("uwlink");
   CHECK(link.get<std::string>("status", n.addressB).has_value());
@@ -468,6 +492,8 @@ int main() {
   RUN(deliversReliably);
   RUN(sendsARemoteMessage);
   RUN(readsAndSetsParameters);
+  RUN(carriesTheValuesOfAParameterChange);
+  RUN(carriesAListOfNumbers);
   RUN(readsAndSetsAnEnumParameter);
   RUN(transmitsAndRecordsSignals);
   RUN(startsMessagesWithTheDefaultsOfTheirClass);

@@ -29,6 +29,7 @@ static const char *const unet_RouteInfoOperation_names[] = { NULL, "CREATE", "CH
 FJAGE_MESSAGE(unet_AgentLifecycleNtf, "org.arl.unet.AgentLifecycleNtf", fjage_Performative_INFORM);
 #define unet_new_AgentLifecycleNtf(...) FJAGE_NEW_(unet_AgentLifecycleNtf, __VA_ARGS__)
 
+/* exception is not in the struct: it is read by name from fjage_Message_fields(). */
 #define unet_AbnormalTerminationNtf_FIELDS(F) \
   F(String, agentClassName, NULL) \
   F(String, containerName, NULL)
@@ -363,6 +364,7 @@ FJAGE_CHILD_MESSAGE(unet_TxFrameNtf, unet_DatagramTransmissionNtf, "org.arl.unet
 FJAGE_MESSAGE(unet_FailureNtf, "org.arl.unet.FailureNtf", fjage_Performative_FAILURE);
 #define unet_new_FailureNtf(...) FJAGE_NEW_(unet_FailureNtf, __VA_ARGS__)
 
+/* paramValues is not in the struct: it is read by name from fjage_Message_fields(). */
 #define unet_ParamChangeNtf_FIELDS(F) \
   F(array(String), readonly, NULL) \
   F(int32_t, index, -1)
@@ -383,6 +385,7 @@ FJAGE_MESSAGE(unet_ProgressNtf, "org.arl.unet.ProgressNtf", fjage_Performative_I
 FJAGE_MESSAGE(unet_RefuseRsp, "org.arl.unet.RefuseRsp", fjage_Performative_REFUSE);
 #define unet_new_RefuseRsp(...) FJAGE_NEW_(unet_RefuseRsp, __VA_ARGS__)
 
+/* details is not in the struct: it is read by name from fjage_Message_fields(). */
 #define unet_SystemNtf_FIELDS(F) \
   F(String, level, "WARNING") \
   F(String, description, NULL)
@@ -611,9 +614,9 @@ FJAGE_MESSAGE(unet_InterrogationNtf, "org.arl.unet.localization.InterrogationNtf
 
 #define unet_PeerLocationNtf_FIELDS(F) \
   F(int32_t, peer, -1) \
-  F(array(double), peerLocation, NULL) \
+  F(list(double), peerLocation, NULL) \
   F(MaybeLong, rxStartTime, UnsetLong()) \
-  F(array(double), location, NULL)
+  F(list(double), location, NULL)
 FJAGE_MESSAGE(unet_PeerLocationNtf, "org.arl.unet.localization.PeerLocationNtf", fjage_Performative_INFORM);
 #define unet_new_PeerLocationNtf(...) FJAGE_NEW_(unet_PeerLocationNtf, __VA_ARGS__)
 
@@ -705,7 +708,7 @@ FJAGE_MESSAGE(unet_GetRouteReq, "org.arl.unet.net.GetRouteReq", fjage_Performati
   F(AgentID, link, NULL) \
   F(bool, reliability, true) \
   F(int32_t, hops, 0) \
-  F(array(int32_t), route, NULL)
+  F(list(int32_t), route, NULL)
 FJAGE_MESSAGE(unet_RouteDiscoveryNtf, "org.arl.unet.net.RouteDiscoveryNtf", fjage_Performative_INFORM);
 #define unet_new_RouteDiscoveryNtf(...) FJAGE_NEW_(unet_RouteDiscoveryNtf, __VA_ARGS__)
 
@@ -791,7 +794,7 @@ FJAGE_CHILD_MESSAGE(unet_RouteRsp, unet_RouteInfo, "org.arl.unet.net.RouteRsp", 
 
 #define unet_RouteTraceNtf_FIELDS(F) \
   F(int32_t, to, -1) \
-  F(array(int32_t), trace, NULL)
+  F(list(int32_t), trace, NULL)
 FJAGE_MESSAGE(unet_RouteTraceNtf, "org.arl.unet.net.RouteTraceNtf", fjage_Performative_INFORM);
 #define unet_new_RouteTraceNtf(...) FJAGE_NEW_(unet_RouteTraceNtf, __VA_ARGS__)
 
@@ -906,6 +909,7 @@ FJAGE_MESSAGE(unet_GetScheduleReq, "org.arl.unet.scheduler.GetScheduleReq", fjag
 FJAGE_MESSAGE(unet_RemoveScheduledTaskReq, "org.arl.unet.scheduler.RemoveScheduledTaskReq", fjage_Performative_REQUEST);
 #define unet_new_RemoveScheduledTaskReq(...) FJAGE_NEW_(unet_RemoveScheduledTaskReq, __VA_ARGS__)
 
+/* tasks is not in the struct: a list of values of any type cannot be read in C yet. */
 #define unet_ScheduledTaskRsp_FIELDS(F)
 FJAGE_MESSAGE(unet_ScheduledTaskRsp, "org.arl.unet.scheduler.ScheduledTaskRsp", fjage_Performative_INFORM);
 #define unet_new_ScheduledTaskRsp(...) FJAGE_NEW_(unet_ScheduledTaskRsp, __VA_ARGS__)

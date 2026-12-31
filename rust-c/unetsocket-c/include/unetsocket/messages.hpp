@@ -145,6 +145,7 @@ struct AgentLifecycleNtf : fjage::Message {
 };
 
 struct AbnormalTerminationNtf : AgentLifecycleNtf {
+  // exception is not a member: its value can be of any type, and is read by name from a fjage::GenericMessage
   FJAGE_CHILD_MESSAGE(AbnormalTerminationNtf, AgentLifecycleNtf, "org.arl.unet.AbnormalTerminationNtf", fjage::Performative::INFORM)
 };
 
@@ -382,9 +383,10 @@ struct FailureNtf : fjage::Message {
 };
 
 struct ParamChangeNtf : fjage::Message {
+  fjage::Map paramValues;
   std::vector<std::string> readonly;
   int32_t index = -1;
-  FJAGE_MESSAGE(ParamChangeNtf, "org.arl.unet.ParamChangeNtf", fjage::Performative::INFORM, readonly, index)
+  FJAGE_MESSAGE(ParamChangeNtf, "org.arl.unet.ParamChangeNtf", fjage::Performative::INFORM, paramValues, readonly, index)
 };
 
 struct ProgressNtf : fjage::Message {
@@ -402,6 +404,7 @@ struct RefuseRsp : fjage::Message {
 };
 
 struct SystemNtf : fjage::Message {
+  // details is not a member: its value can be of any type, and is read by name from a fjage::GenericMessage
   std::string level = "WARNING";
   std::optional<std::string> description;
   FJAGE_MESSAGE(SystemNtf, "org.arl.unet.SystemNtf", fjage::Performative::INFORM, level, description)
@@ -617,7 +620,7 @@ struct PeerLocationNtf : fjage::Message {
   std::optional<std::vector<double>> peerLocation;
   std::optional<int64_t> rxStartTime;
   std::optional<std::vector<double>> location;
-  FJAGE_MESSAGE(PeerLocationNtf, "org.arl.unet.localization.PeerLocationNtf", fjage::Performative::INFORM, peer, peerLocation, rxStartTime, location)
+  FJAGE_MESSAGE(PeerLocationNtf, "org.arl.unet.localization.PeerLocationNtf", fjage::Performative::INFORM, peer, FJAGE_LIST(peerLocation), rxStartTime, FJAGE_LIST(location))
 };
 
 struct RangeNtf : fjage::Message {
@@ -709,7 +712,7 @@ struct RouteDiscoveryNtf : fjage::Message {
   bool reliability = true;
   int32_t hops = 0;
   std::optional<std::vector<int32_t>> route;
-  FJAGE_MESSAGE(RouteDiscoveryNtf, "org.arl.unet.net.RouteDiscoveryNtf", fjage::Performative::INFORM, to, nextHop, link, reliability, hops, route)
+  FJAGE_MESSAGE(RouteDiscoveryNtf, "org.arl.unet.net.RouteDiscoveryNtf", fjage::Performative::INFORM, to, nextHop, link, reliability, hops, FJAGE_LIST(route))
 };
 
 struct RouteDiscoveryReq : fjage::Message {
@@ -753,7 +756,7 @@ struct RouteRsp : RouteInfo {
 struct RouteTraceNtf : fjage::Message {
   int32_t to = -1;
   std::optional<std::vector<int32_t>> trace;
-  FJAGE_MESSAGE(RouteTraceNtf, "org.arl.unet.net.RouteTraceNtf", fjage::Performative::INFORM, to, trace)
+  FJAGE_MESSAGE(RouteTraceNtf, "org.arl.unet.net.RouteTraceNtf", fjage::Performative::INFORM, to, FJAGE_LIST(trace))
 };
 
 struct RouteTraceReq : fjage::Message {
@@ -868,6 +871,7 @@ struct RemoveScheduledTaskReq : fjage::Message {
 };
 
 struct ScheduledTaskRsp : fjage::Message {
+  // tasks is not a member: a list of values of any type cannot be read in C++ yet
   FJAGE_MESSAGE(ScheduledTaskRsp, "org.arl.unet.scheduler.ScheduledTaskRsp", fjage::Performative::INFORM)
 };
 

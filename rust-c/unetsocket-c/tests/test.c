@@ -517,6 +517,24 @@ static void reads_and_sets_parameters(void) {
   unet_free(phy);
 }
 
+static void carries_a_list_of_numbers(void) {
+  UnetSocket *other = new_UnetSocket("localhost", port, NULL, &err);
+  Gateway *gw = UnetSocket_getGateway(other);
+  AgentID *topic = Gateway_topic(gw, "unetsocket-test");
+  CHECK(Gateway_subscribe(gw, topic));
+  double place[] = {1.5, 2.5, 3.5};
+  PeerLocationNtf *sent = new_PeerLocationNtf(.recipient = topic, .location = Doubles(place, 3));
+  CHECK(Gateway_send(UnetSocket_getGateway(a), sent));
+  PeerLocationNtf *ntf = Gateway_receiveByType(gw, PeerLocationNtf, 5000, &err);
+  CHECK(ntf != NULL);
+  if (ntf != NULL) {
+    CHECK(ntf->location.length == 3 && memcmp(ntf->location.data, place, sizeof(place)) == 0);
+  }
+  unet_free(ntf);
+  unet_free(topic);
+  unet_free(other);
+}
+
 static void reads_and_sets_an_enum_parameter(void) {
   AgentID *link = UnetSocket_agent(a, "uwlink");
   char *status = AgentID_getIndexedString(link, "status", addressB, &err);
@@ -620,6 +638,7 @@ int main(void) {
   RUN(delivers_reliably);
   RUN(sends_a_remote_message);
   RUN(reads_and_sets_parameters);
+  RUN(carries_a_list_of_numbers);
   RUN(reads_and_sets_an_enum_parameter);
   RUN(transmits_and_records_signals);
   RUN(starts_messages_with_the_defaults_of_their_class);

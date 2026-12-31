@@ -5,7 +5,7 @@ version = 4
 [[package]]
 name = "fjage"
 version = "0.1.0"
-source = "git+https://github.com/org-arl/fjage?branch=rust-gateway#d1fdd58ca10332a11207e14bac9ee194942e2093"
+source = "git+https://github.com/org-arl/fjage?branch=rust-gateway#aa64a96abc09c135dd17a94bc4a565ae9c316145"
 dependencies = [
  "fjage-derive",
  "log",
@@ -15,7 +15,7 @@ dependencies = [
 [[package]]
 name = "fjage-c"
 version = "0.1.0"
-source = "git+https://github.com/org-arl/fjage?branch=rust-gateway#d1fdd58ca10332a11207e14bac9ee194942e2093"
+source = "git+https://github.com/org-arl/fjage?branch=rust-gateway#aa64a96abc09c135dd17a94bc4a565ae9c316145"
 dependencies = [
  "fjage",
  "log",
@@ -24,7 +24,7 @@ dependencies = [
 [[package]]
 name = "fjage-derive"
 version = "0.1.0"
-source = "git+https://github.com/org-arl/fjage?branch=rust-gateway#d1fdd58ca10332a11207e14bac9ee194942e2093"
+source = "git+https://github.com/org-arl/fjage?branch=rust-gateway#aa64a96abc09c135dd17a94bc4a565ae9c316145"
 dependencies = [
  "proc-macro2",
  "quote",
