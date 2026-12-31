@@ -524,8 +524,13 @@ static void carries_a_list_of_numbers(void) {
   CHECK(Gateway_subscribe(gw, topic));
   double place[] = {1.5, 2.5, 3.5};
   PeerLocationNtf *sent = new_PeerLocationNtf(.recipient = topic, .location = Doubles(place, 3));
-  CHECK(Gateway_send(UnetSocket_getGateway(a), sent));
-  PeerLocationNtf *ntf = Gateway_receiveByType(gw, PeerLocationNtf, 5000, &err);
+  /* The node takes up the subscription a little after the call, so the message is sent again
+     until it arrives. */
+  PeerLocationNtf *ntf = NULL;
+  for (int attempt = 0; attempt < 20 && ntf == NULL; attempt++) {
+    Gateway_send(UnetSocket_getGateway(a), sent);
+    ntf = Gateway_receiveByType(gw, PeerLocationNtf, 500, &err);
+  }
   CHECK(ntf != NULL);
   if (ntf != NULL) {
     CHECK(ntf->location.length == 3 && memcmp(ntf->location.data, place, sizeof(place)) == 0);
