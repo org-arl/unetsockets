@@ -1,0 +1,18 @@
+# A program that uses UnetSockets needs only this one dependency. Outside this
+# repository, replace the path with a git dependency on this repository.
+
+[package]
+name = "unetsocket-examples"
+description = "Example programs for UnetSockets"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+unetsocket = { path = "../../unetsocket" }
+
+[lib]
+name = "support"
+path = "src/support.rs"

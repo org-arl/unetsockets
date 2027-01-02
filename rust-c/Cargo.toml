@@ -1,0 +1,14 @@
+[workspace]
+resolver = "3"
+members = ["unetsocket", "unetsocket-c", "examples/rust"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+license = "MIT"
+repository = "https://github.com/org-arl/unetsockets"
+
+[workspace.dependencies]
+fjage = { git = "https://github.com/org-arl/fjage", branch = "rust-gateway" }
+fjage-c = { git = "https://github.com/org-arl/fjage", branch = "rust-gateway" }
