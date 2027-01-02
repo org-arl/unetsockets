@@ -79,6 +79,8 @@ Each returns true once the datagram has gone as far as the send mode asks:
 
 Each returns false with `UNET_OK` if the datagram could not be sent: the address is negative, the socket cannot carry the protocol, no agent provides the datagram service, or the node refused the datagram or failed to deliver it. Each fails with `UNET_ERR_TIMEOUT` if the node does not answer within the request timeout.
 
+The data may be `NULL` only if the length is 0, which sends an empty datagram. `NULL` with any other length fails with `UNET_ERR_INVALID_ARGUMENT`.
+
 A program that needs a field no attribute sets can build the request itself. `UnetSocket_sendRequest()` takes a `DatagramReq` or one of its child classes in the library, such as a `TxFrameReq`:
 
 ```c

@@ -90,11 +90,13 @@ fn text_out(text: Option<String>) -> *mut c_char {
     text.map_or(std::ptr::null_mut(), |t| text_to_c(&t))
 }
 
-unsafe fn bytes<'a>(data: *const u8, length: usize) -> &'a [u8] {
-    if data.is_null() || length == 0 {
-        &[]
+unsafe fn bytes<'a>(data: *const u8, length: usize) -> Result<&'a [u8]> {
+    if length == 0 {
+        Ok(&[])
+    } else if data.is_null() {
+        Err(invalid("the data is NULL"))
     } else {
-        unsafe { std::slice::from_raw_parts(data, length) }
+        Ok(unsafe { std::slice::from_raw_parts(data, length) })
     }
 }
 
@@ -370,7 +372,7 @@ pub unsafe extern "C" fn UnetSocket_send(
     err: *mut c_int,
 ) -> bool {
     guarded(err, false, || {
-        unsafe { checked(sock) }?.send(unsafe { bytes(data, length) })
+        unsafe { checked(sock) }?.send(unsafe { bytes(data, length) }?)
     })
 }
 
@@ -386,7 +388,7 @@ pub unsafe extern "C" fn UnetSocket_sendTo(
     err: *mut c_int,
 ) -> bool {
     guarded(err, false, || {
-        unsafe { checked(sock) }?.send_to(unsafe { bytes(data, length) }, to, protocol)
+        unsafe { checked(sock) }?.send_to(unsafe { bytes(data, length) }?, to, protocol)
     })
 }
 

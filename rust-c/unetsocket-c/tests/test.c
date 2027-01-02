@@ -317,6 +317,18 @@ static void refuses_what_cannot_be_sent(void) {
   CHECK(err == UNET_OK);
 }
 
+static void refuses_data_that_is_missing(void) {
+  UnetSocket_connect(a, addressB, Protocol_USER);
+  CHECK(!UnetSocket_send(a, NULL, 10, &err));
+  CHECK(err == UNET_ERR_INVALID_ARGUMENT);
+  CHECK(!UnetSocket_sendTo(a, NULL, 10, addressB, Protocol_USER, &err));
+  CHECK(err == UNET_ERR_INVALID_ARGUMENT);
+  CHECK(UnetSocket_bind(b, Protocol_USER));
+  CHECK(UnetSocket_sendTo(a, NULL, 0, addressB, Protocol_USER, &err));
+  CHECK(err == UNET_OK);
+  CHECK(expect_datagram(b, addressA, "") == Protocol_USER);
+}
+
 static void reports_an_agent_that_does_not_answer(void) {
   UnetSocket_setRequestTimeout(a, 500);
   AgentID *nobody = UnetSocket_agent(a, "no-such-agent");
@@ -629,6 +641,7 @@ int main(void) {
   RUN(keeps_attributes);
   RUN(looks_up_nodes_and_agents);
   RUN(refuses_what_cannot_be_sent);
+  RUN(refuses_data_that_is_missing);
   RUN(reports_an_agent_that_does_not_answer);
   RUN(sends_and_receives);
   RUN(receives_only_the_bound_protocol);
