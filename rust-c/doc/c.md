@@ -81,6 +81,8 @@ Each returns false with `UNET_OK` if the datagram could not be sent: the address
 
 The data may be `NULL` only if the length is 0, which sends an empty datagram. `NULL` with any other length fails with `UNET_ERR_INVALID_ARGUMENT`.
 
+The wait for a datagram to be transmitted or delivered has no time limit. If the connection to the node is lost during that wait, the notification may never arrive, and the call then waits until the socket is closed, even after the gateway reconnects. With the `reconnect` option of the gateway set to false, a lost connection closes the gateway, and the call fails instead.
+
 A program that needs a field no attribute sets can build the request itself. `UnetSocket_sendRequest()` takes a `DatagramReq` or one of its child classes in the library, such as a `TxFrameReq`:
 
 ```c

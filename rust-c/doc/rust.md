@@ -61,6 +61,8 @@ Each returns `Ok(true)` once the datagram has gone as far as the send mode asks:
 
 Each returns `Ok(false)` if the datagram could not be sent: the address is negative, the socket cannot carry the protocol, no agent provides the datagram service, or the node refused the datagram or failed to deliver it. Each fails with `Error::Timeout` if the node does not answer within the request timeout.
 
+The wait for a datagram to be transmitted or delivered has no time limit. If the connection to the node is lost during that wait, the notification may never arrive, and the call then waits until the socket is closed, even after the gateway reconnects. With the `reconnect` option of the gateway set to false, a lost connection closes the gateway, and the call fails instead.
+
 A program that needs a field no attribute sets can build the request itself. `send_request()` takes a `DatagramReq` or one of its child classes in the library, such as `TxFrameReq`:
 
 ```rust
